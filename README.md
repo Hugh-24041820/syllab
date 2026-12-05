@@ -22,7 +22,7 @@ syllab export c51        # 导出可分享的静态课程站
 
 ## 当前状态
 
-v0.1 开发中（2026-12-05）。已完成：产品定位、工作区规范、`check` 规则设计、CLI 骨架。正在做：课程模板、`init` / `check` / `status` / `export` 四个命令、真实 C51 课程样例。
+已提交青空计划初赛 **v1**（系统赛道，2026-12-05）。已完成：产品定位、工作区规范、`check` 五条规则、`init` / `check` / `status` / `export` 四个命令、3 课课程样例、海报与效果图、GitHub Pages 演示站。正在做：真实 C51 课程样例、`plan` / `notes` / `review`、60–90 秒演示录屏。
 
 ## 快速开始
 
@@ -47,9 +47,10 @@ memory/                   跨会话记忆三件套
 
 ## 链接
 
-- 演示站：<https://hugh-24041820.github.io/syllab/>（发布后）
+- 演示站：<https://hugh-24041820.github.io/syllab/>
+- 社区帖：<https://forum.trae.cn/t/topic/609348>
+- 青空计划作品页：<https://hackathon.xkosmos.cn/w/57abf8fc-7938-4185-92aa-1aad37d6c1f2>
 - 赛事：青空计划 · 系统赛道
-- 社区帖：发布后回填
 
 ## 许可
 
