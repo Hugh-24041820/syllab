@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 1600px; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: #eaf2ff;
+    background: #070b15;
+  }
+  .stage {
+    position: relative; width: 1200px; height: 1600px; padding: 70px 84px;
+    background:
+      radial-gradient(900px 700px at 82% -8%, rgba(79,124,255,.38), transparent 62%),
+      radial-gradient(700px 620px at -12% 42%, rgba(110,231,255,.16), transparent 62%),
+      linear-gradient(180deg, #070b15 0%, #0b1226 58%, #070b15 100%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.75), transparent 78%);
+  }
+  .content { position: relative; z-index: 2; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 18px; letter-spacing: .08em; color: #9fb0d0; }
+  .badge { border: 1px solid rgba(110,231,255,.35); color: #6ee7ff; border-radius: 999px; padding: 8px 16px; background: rgba(110,231,255,.06); }
+  .brand { display: flex; align-items: center; gap: 26px; margin-top: 58px; }
+  .mark {
+    width: 104px; height: 104px; border-radius: 26px;
+    background: linear-gradient(145deg, #6ee7ff, #4f7cff 60%, #2d3fa8);
+    color: #07101f; font-size: 58px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 18px 50px rgba(79,124,255,.35);
+  }
+  .name-cn { font-size: 118px; font-weight: 800; line-height: .95; letter-spacing: .04em; }
+  .name-en { margin-top: 10px; font-size: 22px; letter-spacing: .42em; color: #7f93b8; }
+  .tagline { margin-top: 34px; font-size: 48px; font-weight: 700; line-height: 1.35; }
+  .tagline span { color: #6ee7ff; }
+  .sub { margin-top: 16px; font-size: 24px; color: #9fb0d0; line-height: 1.6; }
+  .term {
+    margin-top: 44px; border-radius: 18px; overflow: hidden;
+    border: 1px solid #223052; background: #0a1020;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45);
+  }
+  .term-bar { display: flex; align-items: center; gap: 9px; padding: 14px 18px; background: #0d1529; border-bottom: 1px solid #1c2946; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .term-title { margin-left: 12px; font-size: 15px; color: #7f93b8; letter-spacing: .05em; }
+  .term-body { padding: 24px 28px 26px; font-family: "Cascadia Code", "Consolas", "Microsoft YaHei", monospace; font-size: 21px; line-height: 1.55; }
+  .prompt { color: #6ee7ff; }
+  .ok { color: #5ee6a8; }
+  .dim { color: #6f7f9f; }
+  .red { color: #ff7b8a; }
+  .row { display: flex; gap: 14px; }
+  .row .n { width: 26px; color: #6ee7ff; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 30px; }
+  .chip { border: 1px solid #223052; background: rgba(20,27,50,.72); border-radius: 14px; padding: 18px 18px 16px; }
+  .chip b { display: block; font-size: 21px; margin-bottom: 6px; }
+  .chip span { font-size: 15px; color: #8fa2c4; line-height: 1.5; }
+  .bottom { position: absolute; left: 84px; right: 84px; bottom: 58px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .qr { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 8px; }
+  .qr img { width: 100%; height: 100%; display: block; }
+  .scan { font-size: 15px; color: #8fa2c4; margin-top: 10px; letter-spacing: .04em; }
+  .foot { text-align: right; font-size: 16px; color: #6f7f9f; line-height: 1.7; }
+  .foot b { color: #cfe0ff; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid"></div>
+  <div class="content">
+    <div class="top">
+      <div class="badge">青空计划 · 系统赛道</div>
+      <div>2026 · 南昌</div>
+    </div>
+
+    <div class="brand">
+      <div class="mark">序</div>
+      <div>
+        <div class="name-cn">课序</div>
+        <div class="name-en">COURSESEQ</div>
+      </div>
+    </div>
+
+    <div class="tagline">一条命令，<span>开一门课</span>。</div>
+    <div class="sub">把 AI 家教变成可检查、可复习、可带走的学习工程。</div>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="term-title">kexu — 课序 · check</span>
+      </div>
+      <div class="term-body">
+        <div><span class="prompt">$</span> kexu init c51</div>
+        <div class="ok">✓ 课程工作区已建立：examples/c51-course</div>
+        <div style="height:8px"></div>
+        <div><span class="prompt">$</span> kexu check examples/c51-course</div>
+        <div class="dim">课序 · 教学规范检查 · c51-course</div>
+        <div class="row"><span class="n">✗</span><span class="red">R1 公式残留</span><span class="dim">正文里还有 $...$ LaTeX 源码</span></div>
+        <div class="row"><span class="n">✗</span><span class="red">R2 笔记面板</span><span class="dim">缺少 notes-panel.css / js</span></div>
+        <div class="row"><span class="n">✗</span><span class="red">R3 练习</span><span class="dim">没有 .quiz 练习块</span></div>
+        <div class="row"><span class="n">✗</span><span class="red">R5 前向引用</span><span class="dim">引用了第 0005 课，学生还没学到</span></div>
+        <div style="height:6px"></div>
+        <div class="dim">共 3 课：<span class="red">4 个错误</span>，0 个提醒。</div>
+      </div>
+    </div>
+
+    <div class="chips">
+      <div class="chip"><b>状态在文件里</b><span>课程工作区可 Git、可备份、可迁移</span></div>
+      <div class="chip"><b>规范可检查</b><span>教学规范变成能报错的命令</span></div>
+      <div class="chip"><b>产物可带走</b><span>每课 HTML、复习稿、静态站</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div>
+      <div class="qr"><img src="qr.png" alt="演示站二维码"></div>
+      <div class="scan">扫码看演示站</div>
+    </div>
+    <div class="foot">
+      <b>hugh-24041820.github.io/course-seq</b><br>
+      青空计划 · 南昌高校 AI 黑客松<br>
+      系统赛道 · 单人作品
+    </div>
+  </div>
+</div>
+</body>
+</html>

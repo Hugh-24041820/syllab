@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(900px 600px at 10% -10%, rgba(110,231,255,.14), transparent 60%),
+      radial-gradient(800px 500px at 100% 100%, rgba(79,124,255,.22), transparent 60%),
+      #05070d;
+    color: #eaf2ff; font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 26px;
+  }
+  .win {
+    width: 1080px; height: 760px; border-radius: 20px; overflow: hidden;
+    border: 1px solid #223052; background: #0a1020;
+    box-shadow: 0 40px 100px rgba(0,0,0,.55);
+  }
+  .bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: #0d1529; border-bottom: 1px solid #1c2946; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .title { margin-left: 14px; color: #7f93b8; font-size: 16px; letter-spacing: .06em; }
+  .body { padding: 30px 36px; font-family: "Cascadia Code", "Consolas", "Microsoft YaHei", monospace; font-size: 21px; line-height: 1.5; }
+  .cyan { color: #6ee7ff; } .dim { color: #6f7f9f; } .green { color: #5ee6a8; }
+  .barline { margin: 8px 0 18px; font-size: 26px; color: #6ee7ff; letter-spacing: 1px; }
+  .row { display: flex; gap: 16px; padding: 7px 0; }
+  .k { width: 120px; color: #8fa2c4; }
+  .v { flex: 1; }
+  .panel { margin-top: 22px; border: 1px solid #223052; border-radius: 14px; padding: 18px 20px; background: #0d1529; }
+  .panel h3 { margin: 0 0 10px; font-size: 18px; color: #cfe0ff; font-family: "Microsoft YaHei", sans-serif; }
+  .panel p { margin: 6px 0; font-size: 17px; color: #8fa2c4; font-family: "Microsoft YaHei", sans-serif; line-height: 1.55; }
+  .side { width: 420px; height: 760px; display: flex; flex-direction: column; gap: 18px; }
+  .card { border: 1px solid #223052; border-radius: 18px; background: #0d1529; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .card .tag { display: inline-block; font-size: 13px; color: #6ee7ff; border: 1px solid rgba(110,231,255,.35); border-radius: 999px; padding: 4px 10px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 24px; }
+  .card p { margin: 0; color: #8fa2c4; font-size: 16px; line-height: 1.6; }
+  .todo { margin: 10px 0 0; padding: 0; list-style: none; }
+  .todo li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #1c2946; font-size: 16px; color: #cfe0ff; }
+  .todo li span { color: #6ee7ff; }
+  .caption { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; color: #7f93b8; font-size: 17px; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title">kexu — 课序 · status</span></div>
+    <div class="body">
+      <div class="cyan">课序 · 今日学习台</div>
+      <div class="dim" style="margin-bottom:10px">c51-course</div>
+      <div class="row"><span class="k">进度</span><span class="v barline">██████░░░░░░░░░░░░░░  1/3 课</span></div>
+      <div class="row"><span class="k">下一课</span><span class="v">0002-示例-待修</span></div>
+      <div class="row"><span class="k">记录</span><span class="v">1 份 · 笔记 0 条</span></div>
+      <div class="panel">
+        <h3>最近记录</h3>
+        <p>- 日期：2026-12-05</p>
+        <p>- 学会了：课程工作区的目录结构；为什么先写 MISSION。</p>
+        <p>- 卡点：syllabus 的课号顺序还没排好。</p>
+      </div>
+      <div class="panel">
+        <h3>下一步</h3>
+        <p>kexu check → 修规范；kexu export → 给同学看。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="tag">TODAY</div>
+      <h2>今天先修 0002</h2>
+      <p>4 条规范错误：公式残留、笔记面板、练习、前向引用。修完再写这一课的学习记录。</p>
+      <ul class="todo">
+        <li><span>01</span> 公式改成 HTML 的 sup/sub</li>
+        <li><span>02</span> 挂上 notes-panel.css / js</li>
+        <li><span>03</span> 加一个 quiz</li>
+        <li><span>04</span> 把第 0005 课改成“下一课再讲”</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag">WHY</div>
+      <h2>一屏看清学什么</h2>
+      <p>进度来自 records/，不靠手填；下一课来自课号顺序；弱项来自最近记录。终端里 80×24 也不换行。</p>
+    </div>
+  </div>
+
+  <div class="caption">一屏学习台 · 进度、下一课、最近记录、今日建议</div>
+</body>
+</html>

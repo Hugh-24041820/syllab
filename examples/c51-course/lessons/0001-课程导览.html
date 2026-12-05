@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0001 · 课程导览与学习目标</title>
+<link rel="stylesheet" href="../assets/notes-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  body { max-width: 900px; margin: 0 auto; padding: 48px 22px 72px; background: #0b1020; color: #e8eefc; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.75; }
+  .kicker { color: #6ee7ff; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.2; margin: .2em 0 .3em; }
+  .lead { color: #9fb0d0; font-size: 17px; }
+  h2 { margin-top: 2em; border-bottom: 1px solid #24304f; padding-bottom: .3em; }
+  .quiz { border: 1px solid #24304f; background: #0d1529; border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+  .quiz button { margin: 4px 6px 0 0; padding: 6px 12px; border: 1px solid #3b5a80; background: transparent; color: #cfe0ff; border-radius: 8px; cursor: pointer; }
+  .quiz button:hover { background: #141b32; }
+  .note { background: #0d1529; color: #cfe0ff; border-left: 3px solid #6ee7ff; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<p class="kicker">课序 · c51</p>
+<h1>0001 课程导览与学习目标</h1>
+<p class="lead">先回答“为什么学”，再决定“学什么”。这一课不推进知识点，只把学习目标和边界定清楚。</p>
+
+<h2 id="prereq">前置概念</h2>
+<ul>
+  <li>会用终端打开一个目录</li>
+  <li>知道 Markdown 的标题和列表</li>
+</ul>
+
+<h2 id="mission">这门课要解决什么</h2>
+<p>把课程资料、AI 讲解、笔记和复习记录放进同一个工作区。每学完一课，留下可复查的记录，而不是关掉聊天窗口就消失。</p>
+<p class="note">先写 MISSION.md：学完你想能做什么。写不出来，说明目标还没定。</p>
+
+<h2 id="check">自检</h2>
+<div class="quiz" data-topic="mission">
+  <p>这门课的第一份文件应该先写什么？</p>
+  <button data-answer="a">课程目录结构</button>
+  <button data-answer="b">为什么学、学完的证据</button>
+  <button data-answer="c">所有公式的推导</button>
+</div>
+
+<h2 id="faq">常见问题</h2>
+<p><b>为什么要先写 MISSION？</b> 没有目标，课节就会变成资料摘抄。写不出目标，先去找一个真实用途，再回来开课。</p>
+<p><b>课号为什么不是老师讲课的顺序？</b> 课号表示依赖关系：学 0003 之前必须先会 0002。老师跳章时，课号不乱。</p>
+
+<h2 id="refs">本课用到的东西</h2>
+<ul>
+  <li><code>MISSION.md</code> — 写下为什么学</li>
+  <li><code>syllabus.md</code> — 课节与前置</li>
+  <li><code>reference/glossary.md</code> — 术语表</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<p>打开 <code>MISSION.md</code>，用 3–5 句写下你的目标；然后运行 <code>kexu check .</code>。</p>
+
+<script src="../assets/notes-panel.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课序 CourseSeq · 一条命令开一门课</title>
+<meta name="description" content="课序是给用 AI 学工科课程的大学生做的课程学习工作流引擎：CLI 管状态，AI 管内容，HTML 管呈现。">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070b15;
+    --panel: #0d1529;
+    --panel2: #141b32;
+    --line: #223052;
+    --text: #eaf2ff;
+    --muted: #8fa2c4;
+    --cyan: #6ee7ff;
+    --blue: #4f7cff;
+    --red: #ff7b8a;
+    --green: #5ee6a8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(7,11,21,.82); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(34,48,82,.7);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; color: var(--text); }
+  .mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(145deg, var(--cyan), var(--blue)); color: #07101f; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .hero { padding: 88px 0 56px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  .kicker { color: var(--cyan); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+  h1 { font-size: 64px; line-height: 1.08; margin: 16px 0 18px; letter-spacing: .02em; }
+  h1 span { color: var(--cyan); }
+  .lead { color: var(--muted); font-size: 19px; max-width: 560px; }
+  .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); font-size: 14px; }
+  .btn.primary { background: var(--cyan); color: #06101d; border-color: var(--cyan); font-weight: 700; }
+  .btn:hover { border-color: var(--cyan); }
+  .hero-shot { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); background: var(--panel); }
+  .hero-shot img { width: 100%; display: block; }
+  section { padding: 56px 0; border-top: 1px solid rgba(34,48,82,.55); }
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 26px; }
+  h2 { font-size: 32px; margin: 0; }
+  .section-head p { margin: 0; color: var(--muted); max-width: 520px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .cmd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .cmd { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 16px 18px; }
+  .cmd code { color: var(--cyan); font-size: 15px; }
+  .cmd p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 26px; align-items: center; }
+  .shot { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); }
+  .shot img { width: 100%; display: block; }
+  .rules { list-style: none; padding: 0; margin: 0; }
+  .rules li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(34,48,82,.6); color: var(--muted); font-size: 15px; }
+  .rules li b { color: var(--text); min-width: 108px; }
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .status .card b { color: var(--green); }
+  .footer { padding: 38px 0 56px; color: var(--muted); font-size: 14px; border-top: 1px solid rgba(34,48,82,.55); }
+  .footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  @media (max-width: 900px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    h1 { font-size: 46px; }
+    .grid3, .cmd-grid, .status { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#"><span class="mark">序</span>课序 CourseSeq</a>
+    <nav class="nav-links">
+      <a href="#problem">问题</a>
+      <a href="#commands">命令</a>
+      <a href="#check">check</a>
+      <a href="#status">进度</a>
+      <a href="https://github.com/Hugh-24041820/course-seq" target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" style="border-top:0">
+    <div>
+      <div class="kicker">青空计划 · 系统赛道</div>
+      <h1>一条命令，<span>开一门课</span>。</h1>
+      <p class="lead">课序是给“用 AI 学工科课程”的大学生做的课程学习工作流引擎。它把一次性的 AI 对话，变成有状态、可检查、可复习的学习工程。</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Hugh-24041820/course-seq" target="_blank" rel="noreferrer">查看仓库</a>
+        <a class="btn" href="#check">先看 check</a>
+      </div>
+    </div>
+    <div class="hero-shot"><img src="assets/terminal.png" alt="课序 CLI 运行 check"></div>
+  </section>
+
+  <section id="problem">
+    <div class="section-head">
+      <h2>AI 讲完就丢，问题不在模型</h2>
+      <p>课程资料、讲解、笔记、错题、复习记录分散在四个地方；换一个 AI，一切从头开始。</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><h3>资料散</h3><p>课件、教材、老师发的压缩包、聊天记录，找不到“这门课到哪了”。</p></div>
+      <div class="card"><h3>状态丢</h3><p>关掉对话，进度、疑问、错题都不在；下次只能重新讲一遍。</p></div>
+      <div class="card"><h3>质量靠人</h3><p>公式残留、术语没定义、前向引用，没人拦；学生看到才出问题。</p></div>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="section-head">
+      <h2>一条命令，管一段学习</h2>
+      <p>CLI 不绑模型：默认输出提示词，让 TRAE / Hermes 生成；配置 API 才直连。</p>
+    </div>
+    <div class="cmd-grid">
+      <div class="cmd"><code>kexu init c51</code><p>建立课程工作区：目标、资料、课节、记录、模板。</p></div>
+      <div class="cmd"><code>kexu plan c51</code><p>按依赖顺序排课，标出前置，不按老师讲到哪。</p></div>
+      <div class="cmd"><code>kexu check c51</code><p>五条教学规范检查，命令能报错。</p></div>
+      <div class="cmd"><code>kexu status c51</code><p>一屏学习台：进度、下一课、最近记录。</p></div>
+      <div class="cmd"><code>kexu export c51</code><p>导出可分享的静态课程站。</p></div>
+      <div class="cmd"><code>kexu review c51</code><p>把学习记录变成复习清单 / A4 速查稿。</p></div>
+    </div>
+  </section>
+
+  <section id="check">
+    <div class="section-head">
+      <h2>check：把“教学规范”变成可执行检查</h2>
+      <p>先做确定性规则，不接模型。模型可以给建议，但不能决定“通过/不通过”。</p>
+    </div>
+    <div class="split">
+      <div class="shot"><img src="assets/terminal.png" alt="check 输出，4 条规范错误"></div>
+      <ul class="rules">
+        <li><b>R1 公式残留</b>正文里还有 $...$，纯文件打开不会渲染。</li>
+        <li><b>R2 笔记面板</b>阅读时的疑问要能当场记录。</li>
+        <li><b>R3 练习</b>没有检索练习，学习效果无法验证。</li>
+        <li><b>R4 课号</b>课号是依赖顺序，断了就会前向引用。</li>
+        <li><b>R5 前向引用</b>引用了学生还没学到的课。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="status">
+    <div class="section-head">
+      <h2>学完一课，留下一页</h2>
+      <p>每课一个 HTML：前置概念、机制、练习、笔记面板；进度来自学习记录，不靠手填。</p>
+    </div>
+    <div class="split">
+      <div class="shot"><img src="assets/lesson.png" alt="生成的学习页与笔记面板"></div>
+      <div class="shot"><img src="assets/status.png" alt="课序今日学习台"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>现在做到哪</h2>
+      <p>初赛 v1 方案版；真实课程样例和 CLI 骨架已经跑通，明天补真实课程与录屏。</p>
+    </div>
+    <div class="status">
+      <div class="card"><h3>已完成</h3><p><b>✓</b> 产品定位、工作区规范、五条检查规则<br><b>✓</b> init / check / status / export 可运行<br><b>✓</b> 3 课真实课程样例（含 1 份坏样例）</p></div>
+      <div class="card"><h3>正在做</h3><p><b>→</b> 笔记回流与 review<br><b>→</b> 真实 C51 课程材料脱敏入库<br><b>→</b> 60–90 秒演示录屏</p></div>
+      <div class="card"><h3>下一步</h3><p><b>·</b> 规则包按课程扩展（C51 / 电路 / 高数）<br><b>·</b> agent 适配层：AGENTS.md / SKILL.md<br><b>·</b> 决赛现场：大屏 CLI + 副屏产物</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div>课序 CourseSeq · 青空计划南昌高校 AI 黑客松 · 系统赛道</div>
+    <div><a href="https://github.com/Hugh-24041820/course-seq" target="_blank" rel="noreferrer">GitHub</a> · 单人作品 · 2026</div>
+  </div>
+</footer>
+</body>
+</html>

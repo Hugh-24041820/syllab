@@ -1,0 +1,59 @@
+:root {
+  --note-ink: #1f2a3a;
+  --note-paper: #ffffff;
+  --note-accent: #3b6ea5;
+  --note-border: #d8e0ea;
+}
+.notes-orb {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--note-border);
+  background: var(--note-paper);
+  color: var(--note-accent);
+  font: 13px/1 "Microsoft YaHei", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(20, 40, 80, .12);
+  z-index: 9999;
+}
+.notes-drawer {
+  position: fixed;
+  right: 22px;
+  bottom: 80px;
+  width: min(360px, calc(100vw - 44px));
+  background: var(--note-paper);
+  color: var(--note-ink);
+  border: 1px solid var(--note-border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 18px 50px rgba(20, 40, 80, .18);
+  display: none;
+  z-index: 9999;
+}
+.notes-drawer.open { display: block; }
+.notes-drawer h3 { margin: 0 0 8px; font-size: 15px; }
+.notes-drawer textarea {
+  width: 100%;
+  min-height: 84px;
+  box-sizing: border-box;
+  border: 1px solid var(--note-border);
+  border-radius: 8px;
+  padding: 8px;
+  background: #f5f8fb;
+  color: var(--note-ink);
+  font: 13px/1.5 "Microsoft YaHei", sans-serif;
+  resize: vertical;
+}
+.notes-drawer .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.notes-drawer button {
+  border: 1px solid var(--note-border);
+  background: var(--note-paper);
+  color: var(--note-ink);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.notes-drawer button.primary { background: var(--note-accent); border-color: var(--note-accent); color: #fff; }

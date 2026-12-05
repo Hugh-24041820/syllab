@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(900px 600px at 80% -10%, rgba(79,124,255,.28), transparent 60%),
+      radial-gradient(700px 500px at 0% 100%, rgba(110,231,255,.12), transparent 60%),
+      #05070d;
+    color: #eaf2ff; font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .win {
+    width: 1480px; height: 780px; border-radius: 20px; overflow: hidden;
+    border: 1px solid #223052; background: #0a1020;
+    box-shadow: 0 40px 100px rgba(0,0,0,.55);
+  }
+  .bar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: #0d1529; border-bottom: 1px solid #1c2946; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; }
+  .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .title { margin-left: 14px; color: #7f93b8; font-size: 16px; letter-spacing: .06em; }
+  .body { padding: 30px 42px; font-family: "Cascadia Code", "Consolas", "Microsoft YaHei", monospace; font-size: 23px; line-height: 1.42; }
+  .prompt { color: #6ee7ff; }
+  .ok { color: #5ee6a8; }
+  .dim { color: #6f7f9f; }
+  .red { color: #ff7b8a; }
+  .head { display: flex; color: #6f7f9f; border-bottom: 1px solid #1c2946; padding-bottom: 8px; margin-top: 10px; }
+  .row { display: flex; padding: 7px 0; border-bottom: 1px solid rgba(34,48,82,.55); }
+  .c-file { width: 300px; }
+  .c-rule { width: 210px; }
+  .c-lvl { width: 110px; }
+  .c-desc { flex: 1; }
+  .summary { margin-top: 18px; }
+  .badge { display: inline-block; margin-top: 18px; padding: 6px 14px; border: 1px solid rgba(110,231,255,.35); border-radius: 999px; color: #6ee7ff; font-size: 15px; font-family: "Microsoft YaHei", sans-serif; }
+  .caption { margin-top: 22px; color: #7f93b8; font-size: 18px; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title">kexu — 课序 · check</span></div>
+    <div class="body">
+      <div><span class="prompt">$</span> kexu init c51 --path examples</div>
+      <div class="ok">✓ 课程工作区已建立：examples/c51-course</div>
+      <div style="height:12px"></div>
+      <div><span class="prompt">$</span> kexu check examples/c51-course</div>
+      <div class="dim">课序 · 教学规范检查 · c51-course</div>
+      <div class="head">
+        <span class="c-file">课节</span><span class="c-rule">规则</span><span class="c-lvl">级别</span><span class="c-desc">说明</span>
+      </div>
+      <div class="row"><span class="c-file">0002-示例-待修.html</span><span class="c-rule red">R1 公式残留</span><span class="c-lvl red">错误</span><span class="c-desc dim">正文里有 $...$ LaTeX 源码</span></div>
+      <div class="row"><span class="c-file">0002-示例-待修.html</span><span class="c-rule red">R2 笔记面板</span><span class="c-lvl red">错误</span><span class="c-desc dim">缺少 notes-panel.css / js</span></div>
+      <div class="row"><span class="c-file">0002-示例-待修.html</span><span class="c-rule red">R3 练习</span><span class="c-lvl red">错误</span><span class="c-desc dim">没有 .quiz 练习块</span></div>
+      <div class="row"><span class="c-file">0002-示例-待修.html</span><span class="c-rule red">R5 前向引用</span><span class="c-lvl red">错误</span><span class="c-desc dim">引用了第 0005 课，学生还没学到</span></div>
+      <div class="summary dim">共 3 课：<span class="red">4 个错误</span>，0 个提醒。</div>
+      <div class="badge">check = 确定性规则，不调用模型</div>
+    </div>
+  </div>
+  <div class="caption">真实 CLI 输出 · 一份故意写坏的课，被 5 条规则拦下 4 条</div>
+</body>
+</html>
