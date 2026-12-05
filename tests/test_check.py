@@ -4,7 +4,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from kexu.cli import app
+from syllab.cli import app
 
 runner = CliRunner()
 

@@ -1,8 +1,8 @@
-# 课序 CourseSeq
+# 课谱 Syllab
 
 > 一条命令，开一门课。把 AI 家教变成可检查、可复习、可带走的学习工程。
 
-课序是给「用 AI 学工科课程」的大学生做的课程学习工作流引擎。它把一次性的 AI 对话，变成有状态、可检查、可复习的学习工程。
+课谱是给「用 AI 学工科课程」的大学生做的课程学习工作流引擎。它把一次性的 AI 对话，变成有状态、可检查、可复习的学习工程。
 
 ## 它解决什么
 
@@ -13,11 +13,11 @@
 ## 一条命令
 
 ```bash
-kexu init c51          # 建立课程工作区
-kexu plan c51          # 按依赖顺序排课
-kexu check c51         # 检查课件的教学规范
-kexu status c51        # 今日学习台
-kexu export c51        # 导出可分享的静态课程站
+syllab init c51          # 建立课程工作区
+syllab plan c51          # 按依赖顺序排课
+syllab check c51         # 检查课件的教学规范
+syllab status c51        # 今日学习台
+syllab export c51        # 导出可分享的静态课程站
 ```
 
 ## 当前状态
@@ -30,14 +30,14 @@ v0.1 开发中（2026-12-05）。已完成：产品定位、工作区规范、`c
 python -m venv .venv
 source .venv/Scripts/activate   # Windows Git Bash
 pip install -e ".[dev]"
-python -m kexu --help
+python -m syllab --help
 ```
 
 ## 目录
 
 ```
-src/kexu/                 CLI 源码
-src/kexu/templates/course 课程工作区模板
+src/syllab/                 CLI 源码
+src/syllab/templates/course 课程工作区模板
 docs/                     产品文档 + GitHub Pages 演示站
 docs/assets/              海报、效果图、截图
 tests/                    pytest
@@ -47,7 +47,7 @@ memory/                   跨会话记忆三件套
 
 ## 链接
 
-- 演示站：<https://hugh-24041820.github.io/course-seq/>（发布后）
+- 演示站：<https://hugh-24041820.github.io/syllab/>（发布后）
 - 赛事：青空计划 · 系统赛道
 - 社区帖：发布后回填
 

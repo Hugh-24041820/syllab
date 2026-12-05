@@ -10,7 +10,7 @@
 
 - 赛道：系统赛道（官方描述明确包含“命令行工具、开发提效”）。
 - 形态：CLI 内核 + HTML 产物 + 单屏 TUI + Agent 适配；不做桌面应用、不做纯 Web。
-- 名称：课序 CourseSeq（暂名）。
+- 名称：课谱 Syllab（暂名）。
 - v1 范围：`init` / `check` / `status` / `export` 先跑通；`plan` / `lesson` / `notes` / `review` 先给提示词和占位，不接 LLM API。
 
 ## 已完成
@@ -22,7 +22,7 @@
 
 ## 进行中
 
-- CLI 骨架：`src/kexu/cli.py` + 课程模板。
+- CLI 骨架：`src/syllab/cli.py` + 课程模板。
 - 海报与效果图：`docs/assets/`。
 - Git 远程与 Pages 发布。
 

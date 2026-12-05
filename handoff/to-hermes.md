@@ -4,7 +4,7 @@
 
 已完成：
 
-- 建立 `课序/` 独立 Git 仓库骨架：`AGENTS.md` + `memory/` 三件套 + `.trae/rules/project_rules.md`。
+- 建立 `课谱/` 独立 Git 仓库骨架：`AGENTS.md` + `memory/` 三件套 + `.trae/rules/project_rules.md`。
 - 写好产品定位、决策记录、初赛帖 v1 文案与发布检查清单。
 - 准备 GitHub Pages 演示站与海报/效果图（进行中）。
 - 赛事侧任务目录 `tasks/03-作品开发/`。

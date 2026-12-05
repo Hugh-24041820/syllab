@@ -12,7 +12,7 @@ from rich.table import Table
 from rich.text import Text
 
 app = typer.Typer(
-    help="课序 CourseSeq — 把 AI 家教变成可检查、可复习的学习工程",
+    help="课谱 Syllab — 把 AI 家教变成可检查、可复习的学习工程",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -91,8 +91,8 @@ def init(
             f"下一步：\n"
             f"  1. 编辑 MISSION.md，写清为什么学\n"
             f"  2. 编辑 syllabus.md，排课节\n"
-            f"  3. 运行 [cyan]kexu check {target.name}[/cyan]",
-            title="课序 · init",
+            f"  3. 运行 [cyan]syllab check {target.name}[/cyan]",
+            title="课谱 · init",
             border_style="cyan",
         )
     )
@@ -169,7 +169,7 @@ def check(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -
             rows.append((path.name, "前置清单", "提醒", "没有写“前置概念”，学生不知道需要先会什么"))
             warnings += 1
 
-    table = Table(title=f"课序 · 教学规范检查 · {ws.name}")
+    table = Table(title=f"课谱 · 教学规范检查 · {ws.name}")
     table.add_column("课节", style="cyan", no_wrap=True)
     table.add_column("规则", no_wrap=True)
     table.add_column("级别", no_wrap=True)
@@ -181,7 +181,7 @@ def check(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -
     if rows:
         console.print(table)
     else:
-        console.print(Panel("全部通过：没有发现规范问题。", title="课序 · check", border_style="green"))
+        console.print(Panel("全部通过：没有发现规范问题。", title="课谱 · check", border_style="green"))
 
     console.print(f"\n共 {len(lessons)} 课：{errors} 个错误，{warnings} 个提醒。")
     if errors:
@@ -220,8 +220,8 @@ def status(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
     body.append(f"记录  {len(records)} 份 · 笔记 {notes} 条\n\n", style="dim")
     body.append("最近记录\n", style="bold")
     body.append(recent + "\n", style="dim")
-    body.append("\n下一步：kexu check / kexu export", style="cyan")
-    console.print(Panel(body, title="课序 · 今日学习台", border_style="cyan"))
+    body.append("\n下一步：syllab check / syllab export", style="cyan")
+    console.print(Panel(body, title="课谱 · 今日学习台", border_style="cyan"))
 
 
 @app.command()
@@ -257,7 +257,7 @@ def export(
     html = f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>课序 · {ws.name}</title>
+<title>课谱 · {ws.name}</title>
 <style>
 :root {{ color-scheme: dark; }}
 body {{ margin:0; font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:#0b1020; color:#e8eefc; }}
@@ -271,13 +271,13 @@ a:hover {{ background:#1a2340; }}
 footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
 </style>
 <main>
-<h1>课序 · {ws.name}</h1>
+<h1>课谱 · {ws.name}</h1>
 <p class="lead">一条命令开一门课。把 AI 家教变成可检查、可复习的学习工程。</p>
 <ul>{''.join(items)}</ul>
-<footer>由 <code>kexu export</code> 生成 · {len(lessons)} 课</footer>
+<footer>由 <code>syllab export</code> 生成 · {len(lessons)} 课</footer>
 </main></html>"""
     (target / "index.html").write_text(html, encoding="utf-8")
-    console.print(Panel(f"已导出：[bold]{target}[/bold]\n打开 {target / 'index.html'}", title="课序 · export", border_style="green"))
+    console.print(Panel(f"已导出：[bold]{target}[/bold]\n打开 {target / 'index.html'}", title="课谱 · export", border_style="green"))
 
 
 @app.command()
@@ -303,7 +303,7 @@ def lesson(
 5. 结尾给一个可验证的小任务。
 6. 不编造来源；引用资料写进 RESOURCES.md。
 """
-    console.print(Panel(prompt, title=f"课序 · lesson {number}", border_style="cyan"))
+    console.print(Panel(prompt, title=f"课谱 · lesson {number}", border_style="cyan"))
 
 
 @app.command()
@@ -315,7 +315,7 @@ def notes(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -
     if not files:
         console.print("还没有笔记。启动笔记服务后，在课程页里标注疑问，会写入 notes/*.jsonl。")
         return
-    table = Table(title="课序 · 笔记")
+    table = Table(title="课谱 · 笔记")
     table.add_column("文件")
     table.add_column("条数", justify="right")
     for p in files:
@@ -340,7 +340,7 @@ def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
                 lines.append(f"- {ln.strip()}")
         lines.append("")
     out.write_text("\n".join(lines), encoding="utf-8")
-    console.print(Panel(f"已生成：[bold]{out}[/bold]", title="课序 · review", border_style="green"))
+    console.print(Panel(f"已生成：[bold]{out}[/bold]", title="课谱 · review", border_style="green"))
 
 
 if __name__ == "__main__":

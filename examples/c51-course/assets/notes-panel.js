@@ -1,7 +1,7 @@
-// 课序笔记面板（v0.1 模板）
+// 课谱笔记面板（v0.1 模板）
 // 真实项目里由本地笔记服务落盘；这里先做 localStorage 队列，避免课程页失去记录能力。
 (function () {
-  const KEY = "kexu.notes.queue";
+  const KEY = "syllab.notes.queue";
   const page = location.pathname.split("/").pop() || "unknown";
   const heading = (sel) => {
     const h = document.querySelector(sel);
