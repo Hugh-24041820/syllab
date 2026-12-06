@@ -154,7 +154,12 @@ footer .mono{font-size:11px;letter-spacing:.06em}
 
 /* ---------- 响应式 ---------- */
 @media (max-width:980px){
-  .hero{grid-template-columns:1fr;gap:28px;padding-top:34px}
+  .hero{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:34px}
+  .hero > *{min-width:0}
+  .shot{min-width:0}
+  .shot img{max-width:100%}
+  .reg-head{min-width:0}
+  .reg-head .mono{min-width:0;white-space:normal;overflow-wrap:anywhere}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat{border-left:0;padding-left:0;border-top:1px solid var(--line)}
   .stat:first-child{border-top:0}
@@ -233,9 +238,8 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       </div>
     </div>
     <figure class="shot">
-      <span class="todo">截图待替换</span>
-      <img src="assets/lesson.png" alt="课谱生成的课节页与笔记面板">
-      <figcaption><b>课节页：</b>结论先行、图先于式、公式盒、自测、现象→根因→修法、来源。待 Hermes 换成真实 C51 课节的 1440px 截图。</figcaption>
+      <img src="assets/lesson.png" alt="课谱生成的 C51 课节页">
+      <figcaption><b>课节页：</b>真实 C51 第 0001 课：结论先行、时间轴、公式盒、自测、现象→根因→修法、来源。</figcaption>
     </figure>
   </section>
 
@@ -245,7 +249,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         <span class="no">01 · 证据仪表盘</span>
         <h2>用真实运行结果说话</h2>
       </div>
-      <p>下面的数字来自本地实跑：先 <code>syllab init</code> 建一个模板工作区，再对它跑 <code>check</code> 和其余七个命令。</p>
+      <p>下面的数字来自本地实跑：<code>syllab init</code> 建模板工作区，再对 <code>examples/broken-course</code> 与 <code>examples/c51-course</code> 跑 <code>check</code>。</p>
     </div>
 
     <dl class="stats">
@@ -273,7 +277,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
 
     <div class="regs">
       <div class="reg">
-        <div class="reg-head"><span class="rn">坏课</span><span class="mono">0002-示例-待修.html</span><span class="ra bad">4 个错误 · exit 1</span></div>
+        <div class="reg-head"><span class="rn">坏课</span><span class="mono">examples/broken-course/0001-待修.html</span><span class="ra bad">4 个错误 · exit 1</span></div>
         <div class="bitnum"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span></div>
         <div class="cells">
           <span class="cell bad">公式</span>
@@ -285,7 +289,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         <p class="reg-note">公式写成 LaTeX 源码、没接笔记面板、没有练习块、引用了还没学到的课——四处都会被点名。</p>
       </div>
       <div class="reg">
-        <div class="reg-head"><span class="rn">修好</span><span class="mono">同一工作区</span><span class="ra good">0 个错误 · exit 0</span></div>
+        <div class="reg-head"><span class="rn">修好</span><span class="mono">examples/c51-course</span><span class="ra good">0 个错误 · exit 0</span></div>
         <div class="bitnum"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span></div>
         <div class="cells">
           <span class="cell good">公式</span>
@@ -299,15 +303,15 @@ footer .mono{font-size:11px;letter-spacing:.06em}
     </div>
 
     <div class="term">
-      <div class="t-head">实测输出 · 模板工作区（含故意留错的 0002 课）</div>
-      <div class="row"><span class="p">$</span> uv run syllab check demo-course</div>
-      <div="row"><span class="bad">✗ R1 公式残留</span> <span class="dim">正文里有 $...$ LaTeX 源码，纯文件打开不会渲染</span></div>
+      <div class="t-head">实测输出 · 坏样例与真实 C51 样例</div>
+      <div class="row"><span class="p">$</span> uv run syllab check examples/broken-course</div>
+      <div class="row"><span class="bad">✗ R1 公式残留</span> <span class="dim">正文里有 $...$ LaTeX 源码，纯文件打开不会渲染</span></div>
       <div class="row"><span class="bad">✗ R2 笔记面板</span> <span class="dim">缺少 notes-panel.css / notes-panel.js</span></div>
       <div class="row"><span class="bad">✗ R3 练习</span> <span class="dim">没有 .quiz 练习块</span></div>
       <div class="row"><span class="bad">✗ R5 前向引用</span> <span class="dim">引用了第 0005 课，学生还没学到</span></div>
-      <div class="row dim">共 3 课：4 个错误，0 个提醒。</div>
-      <div class="row"><span class="p">$</span> uv run syllab check green-course</div>
-      <div class="row"><span class="good">✓ 全部通过：没有发现规范问题。</span> <span class="dim">共 2 课：0 个错误，0 个提醒。</span></div>
+      <div class="row dim">共 1 课：4 个错误，0 个提醒。</div>
+      <div class="row"><span class="p">$</span> uv run syllab check examples/c51-course</div>
+      <div class="row"><span class="good">✓ 全部通过：没有发现规范问题。</span> <span class="dim">共 3 课：0 个错误，0 个提醒。</span></div>
     </div>
   </section>
 
@@ -392,21 +396,18 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         <span class="no">04 · 截图</span>
         <h2>产物长什么样</h2>
       </div>
-      <p>三张图都是当前占位版本；真实 C51 课节与终端截图由 Hermes 渲染后替换。</p>
+      <p>三张图来自真实 C51 样例与本地命令输出。</p>
     </div>
     <div class="shots">
       <figure class="shot">
-        <span class="todo">待替换</span>
         <img src="assets/lesson.png" alt="课节页：结论、图、公式盒、自测">
         <figcaption><b>课节页</b> · 每课一个 HTML，含笔记面板与打印样式。</figcaption>
       </figure>
       <figure class="shot">
-        <span class="todo">待替换</span>
-        <img src="assets/terminal.png" alt="syllab check 的终端输出">
-        <figcaption><b>check 输出</b> · 逐课列出规则、级别与说明。</figcaption>
+        <img src="assets/terminal.png" alt="syllab check 的 before / after 终端输出">
+        <figcaption><b>check 输出</b> · 坏样例 4 个错误、exit 1；修好后全绿、exit 0。</figcaption>
       </figure>
       <figure class="shot">
-        <span class="todo">待替换</span>
         <img src="assets/status.png" alt="课谱今日学习台">
         <figcaption><b>学习台</b> · 进度来自学习记录，不靠手填。</figcaption>
       </figure>
@@ -439,11 +440,11 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         </ul>
       </div>
       <div class="box">
-        <h3>待替换<span class="tag">PENDING</span></h3>
+        <h3>下一步<span class="tag">NEXT</span></h3>
         <ul>
-          <li><b>真实 C51 三课</b>样例与课节截图（并行会话产出）。</li>
-          <li><b>终端 before / after 截图</b>与演示录屏。</li>
-          <li><b>两套海报</b>渲染成 PNG 后择一定稿。</li>
+          <li><b>演示视频</b>：45–60 秒保底版 / 90 秒完整版。</li>
+          <li><b>海报定稿</b>：两套源文件已出，待选一套。</li>
+          <li><b>更多课程样例</b>：信号与系统、数据结构。</li>
         </ul>
       </div>
     </div>

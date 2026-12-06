@@ -93,3 +93,10 @@ Edge headless 截图（1440 / 390 / 1200×1600），截图在 `%TEMP%\syllab-vis
 - `docs/index.html` 仍有 `截图待替换` / `待 Hermes` 占位；Hermes 会在 D 之后替换真实截图，D 不要改 `docs/index.html`。
 - 模板与 `examples/**` 目前是两套课节样式（模板用 `lesson.css + quiz.js`，示例用 `lesson.css + lesson.js`）；D 在 README 里分开写“模板”和“示例课程”，不要声称示例已套用模板 v2。
 - 笔记面板目前是 localStorage；`syllab notes` 读 `.notes/*.jsonl`，D 不要写“页面笔记自动汇总到 CLI”。
+
+## 2026-12-06 15:50 · Hermes 集成完成
+
+- 已用真实 C51 第 0001 课生成 `docs/assets/lesson.png`（1200×1400），并生成 `terminal.png`（before/after，1600×900）与 `status.png`（1600×900）。
+- 已渲染 `poster-silkscreen.png` / `poster-redgreen.png`（1200×1600），两套都保留。
+- `docs/index.html` 的“截图待替换 / 待 Hermes”占位已清掉，证据仪表盘改成 `examples/broken-course` vs `examples/c51-course`；三张截图已替换。
+- 仍保留的边界：模板与示例是两套课节样式；笔记 localStorage；演示视频待补。

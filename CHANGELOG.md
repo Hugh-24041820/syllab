@@ -4,11 +4,28 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Added
 
+- 真实 C51 样例 `examples/c51-course`：3 课（定时器中断与 LED 跑马灯 / 六位数码管动态扫描 / 串口方式 1 与帧格式），共用 `lesson.css`、`lesson.js`、笔记面板、术语表，每课 3 道练习；附 3 张 1920×1080 课节截图。
+- `check` 演示坏样例 `examples/broken-course`：1 课、恰好 4 个错误（R1 公式残留 / R2 笔记面板 / R3 练习 / R5 前向引用）。
+- 4 个命令从占位改为可用：`plan`（按依赖顺序列课节，支持 `--json`）、`notes`（按课号汇总 `.notes/*.jsonl`，不存在时回退 `notes/`，支持 `--json`）、`review`（生成「学会了 / 卡点 / 下一步」复习清单）、`lesson`（只打印生成提示词与验收标准，不写文件）。
+- 课节模板 v2：`src/syllab/templates/course` 采用 eyebrow → h1 → 学完能做什么 → 结论 → 图 → 公式盒 → 练习 → 现象/根因/修法 → 来源；新增 `assets/lesson.css`、`assets/quiz.js`；加 `@page` 与 `break-inside: avoid` 打印样式、390px 响应式。
+- 落地页 v2：`docs/index.html` 改为证据仪表盘 + 元件丝印；两套 1200×1600 海报源文件 `docs/assets/poster-silkscreen.html`、`docs/assets/poster-redgreen.html`。
+- `docs/演示脚本.md`：45–60 秒保底版与 90 秒完整版分镜。
 - 工程化：`uv` 环境与锁文件、`ruff`、`pytest-cov`、`pre-commit`、GitHub Actions CI。
 - 双 Agent 同步协议：`handoff/PROTOCOL.md`、`scripts/agent_gate.py`、`scripts/log_run.py`。
 - 开发工具：`.editorconfig`、VS Code 推荐扩展与设置、`justfile`。
+
+### Changed
+
+- `plan` / `lesson` 同时解析列表式与 Markdown 表格写法的 `syllabus.md`。
+- 模板课节 `notes-panel.js` 增加 `lesson` 字段、`aria-expanded` 与 Esc 关闭；`notes-panel.css` 修复 `[hidden]` 失效并对齐 v2 色板。
+
+### Fixed
+
+- 示例课节：练习反馈串题（选择器作用域）、0002 计数器初始化范围过窄、0003 波特率滑块在 115200 边界返回空值（上限改为当前配置可实现的 28800 bit/s）。
 
 ## [0.1.0] - 2026-12-05
 
