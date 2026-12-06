@@ -69,6 +69,8 @@ h1 em{font-style:normal;border-bottom:3px solid var(--gold)}
 .btn.primary:hover{background:var(--seal-deep)}
 
 .shot{position:relative;border:1px solid var(--line-strong);background:var(--panel)}
+.shot a{display:block;cursor:zoom-in}
+.shot a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 .shot img{display:block;width:100%;height:auto}
 .shot figcaption{padding:9px 12px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink-2)}
 .shot figcaption b{color:var(--ink);font-weight:600}
@@ -228,7 +230,9 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       </div>
     </div>
     <figure class="shot">
-      <img src="assets/lesson.png" alt="课谱生成的 C51 课节页">
+      <a href="assets/lesson.png" target="_blank" rel="noopener" title="点击查看大图">
+        <img src="assets/lesson.png" alt="课谱生成的 C51 课节页">
+      </a>
       <figcaption><b>课节页：</b>真实 C51 第 0001 课：结论先行、时间轴、公式盒、自测、现象→根因→修法、来源。</figcaption>
     </figure>
   </section>
@@ -390,15 +394,21 @@ footer .mono{font-size:11px;letter-spacing:.06em}
     </div>
     <div class="shots">
       <figure class="shot">
-        <img src="assets/lesson.png" alt="课节页：结论、图、公式盒、自测">
+        <a href="assets/lesson.png" target="_blank" rel="noopener" title="点击查看大图">
+          <img src="assets/lesson.png" alt="课节页：结论、图、公式盒、自测">
+        </a>
         <figcaption><b>课节页</b> · 每课一个 HTML，含笔记面板与打印样式。</figcaption>
       </figure>
       <figure class="shot">
-        <img src="assets/terminal.png" alt="syllab check 的 before / after 终端输出">
+        <a href="assets/terminal.png" target="_blank" rel="noopener" title="点击查看大图">
+          <img src="assets/terminal.png" alt="syllab check 的 before / after 终端输出">
+        </a>
         <figcaption><b>check 输出</b> · 坏样例 4 个错误、exit 1；修好后全绿、exit 0。</figcaption>
       </figure>
       <figure class="shot">
-        <img src="assets/status.png" alt="课谱今日学习台">
+        <a href="assets/status.png" target="_blank" rel="noopener" title="点击查看大图">
+          <img src="assets/status.png" alt="课谱今日学习台">
+        </a>
         <figcaption><b>学习台</b> · 进度来自学习记录，不靠手填。</figcaption>
       </figure>
     </div>
