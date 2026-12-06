@@ -13,6 +13,7 @@
 - 2026-12-06：pre-commit 的 `end-of-file-fixer` 会改 `.gitkeep` / Markdown；第一次 `run --all-files` 后要再跑一次并提交。
 - 2026-12-06：`just` 用 winget 装到用户目录，当前 Git Bash 不会自动刷新 PATH；临时加 `C:\Users\16535\AppData\Local\Microsoft\WinGet\Packages\Casey.Just_...` 到 PATH。
 - 2026-12-06：双 Agent 同步用 `just start/sync/end`；`log_run.py` 写 `handoff/ledger.jsonl` + `handoff/STATE.md`，这两个文件要提交，另一个 Agent 才能看到。
+- 2026-12-06：笔记面板选中即记的 `quote` 存在 `quoteEl.dataset.quote`，不要用会被 `hideSelect()` 清空的 `selectedQuote` 保存；用 Playwright 测一遍“选中→按钮→抽屉→localStorage.quote”。
 - 2026-12-06：`plan` / `lesson` 要同时兼容列表式和 Markdown 表格式 `syllabus.md`；跨会话交付时先拿真实样例跑一遍，不能只看单元测试。
 - 2026-12-06：Edge headless 的 `--window-size=390` 实际 `innerWidth≈518`，截图会裁切；真 390 视口用 Playwright-core（`viewport:{width:390}`）验证。
 - 2026-12-06：Edge headless `--screenshot` 必须用绝对路径；相对路径会报“系统找不到指定的路径”。
