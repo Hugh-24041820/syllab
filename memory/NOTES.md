@@ -17,3 +17,4 @@
 - 2026-12-06：`plan` / `lesson` 要同时兼容列表式和 Markdown 表格式 `syllabus.md`；跨会话交付时先拿真实样例跑一遍，不能只看单元测试。
 - 2026-12-06：Edge headless 的 `--window-size=390` 实际 `innerWidth≈518`，截图会裁切；真 390 视口用 Playwright-core（`viewport:{width:390}`）验证。
 - 2026-12-06：Edge headless `--screenshot` 必须用绝对路径；相对路径会报“系统找不到指定的路径”。
+- 2026-12-06：宣传图/海报底部的 GitHub Pages 用户名可能含学号（`hugh-24041820`）；提交前对图片源码 grep 用户名，改成中性 `SYLLAB · MIT` 后重渲染，不能只清正文。帖子正文只保留一个链接。
