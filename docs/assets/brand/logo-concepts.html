@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 图标方向</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1200px;overflow:hidden}
+body{
+  background:#F7F8F4;color:#10231B;
+  font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.sheet{
+  position:relative;width:1600px;height:1200px;padding:72px 80px;
+  background-image:linear-gradient(90deg,rgba(20,82,63,.055) 1px,transparent 1px),linear-gradient(180deg,rgba(20,82,63,.045) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #C9D2C8;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:46px;height:46px;display:block}
+.brand b{font-size:24px;letter-spacing:.02em}
+.brand .mono{font-size:13px;letter-spacing:.22em;color:#14523F}
+.meta{font:13px/1.4 "Cascadia Mono",Consolas,monospace;letter-spacing:.08em;color:#62756A;text-align:right}
+h1{margin:36px 0 0;font-size:64px;line-height:1.08;letter-spacing:-.02em}
+h1 em{font-style:normal;color:#14523F}
+.sub{margin:12px 0 0;font-size:24px;color:#4D6156}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:38px}
+.card{background:#fff;border:1px solid #D9DED6;border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(16,35,27,.05);min-height:500px;display:flex;flex-direction:column}
+.card .tag{display:flex;justify-content:space-between;align-items:center;font:12px/1.4 "Cascadia Mono",Consolas,monospace;letter-spacing:.1em;color:#62756A;text-transform:uppercase}
+.card .tag b{color:#14523F;font-weight:600}
+.markbox{height:190px;display:flex;align-items:center;justify-content:center;background:#F2F5EF;border:1px solid #E2E8DF;border-radius:10px;margin:18px 0 14px}
+.markbox.dark{background:#0C1A14;border-color:#24382C}
+.markbox svg{width:112px;height:112px;display:block}
+.card h2{margin:0;font-size:28px;letter-spacing:-.01em}
+.card p{margin:10px 0 0;font-size:17px;line-height:1.65;color:#4D6156}
+.card .small{margin-top:auto;padding-top:16px;border-top:1px solid #E7ECE4;font-size:13px;line-height:1.6;color:#62756A}
+.wordmark{display:flex;align-items:baseline;gap:10px;margin-top:18px}
+.wordmark b{font-size:30px;letter-spacing:.02em}
+.wordmark span{font:12px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.28em;color:#14523F}
+.pill{display:inline-flex;align-items:center;border:1px solid #B8C7BB;border-radius:999px;padding:5px 10px;font:12px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.06em;color:#14523F;margin-right:6px}
+.foot{display:flex;justify-content:space-between;align-items:end;margin-top:28px;border-top:1px solid #C9D2C8;padding-top:16px;font-size:14px;color:#62756A}
+.foot b{color:#10231B}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="top">
+    <div class="brand">
+      <img src="mark.svg" alt="">
+      <div><b>课谱</b> <span class="mono">SYLLAB</span></div>
+    </div>
+    <div class="meta">BRAND / ICON<br>2026-12-06 · 3 DIRECTIONS</div>
+  </header>
+
+  <h1>一个图标，<em>先让人记住“课”和“命令”。</em></h1>
+  <p class="sub">三个方向都保留丝印绿 + 沉金；先选一个，再统一到海报、效果图和落地页。</p>
+
+  <main class="cards">
+    <section class="card">
+      <div class="tag"><b>A · PROMPT + PAGES</b><span>推荐</span></div>
+      <div class="markbox">
+        <svg viewBox="0 0 96 96" aria-label="方向 A">
+          <rect width="96" height="96" rx="22" fill="#14523F"/>
+          <rect x="1.5" y="1.5" width="93" height="93" rx="20.5" fill="none" stroke="#C9A227" stroke-opacity=".65" stroke-width="3"/>
+          <path d="M26 32 L40 48 L26 64" fill="none" stroke="#F4F7F1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M52 36 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+          <path d="M52 48 H64" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/>
+          <path d="M52 60 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2>提示符 + 课页</h2>
+      <p>左边是命令行 <code>&gt;</code>，右边是三行课节；中间一行用沉金。16px 下仍能读成“命令 + 列表”，最像工具。</p>
+      <div class="wordmark"><b>课谱</b><span>SYLLAB</span></div>
+      <div class="small">优点：CLI/TUI 属性最直接，缩小不糊。<br>风险：抽象程度中等，需要 wordmark 补全。</div>
+    </section>
+
+    <section class="card">
+      <div class="tag"><b>B · CHIP + S</b><span>丝印感</span></div>
+      <div class="markbox dark">
+        <svg viewBox="0 0 96 96" aria-label="方向 B">
+          <g stroke="#C9A227" stroke-width="4" stroke-linecap="round">
+            <path d="M24 20 V28 M40 20 V28 M56 20 V28 M72 20 V28"/>
+            <path d="M24 68 V76 M40 68 V76 M56 68 V76 M72 68 V76"/>
+          </g>
+          <rect x="12" y="28" width="72" height="40" rx="9" fill="#14523F" stroke="#C9A227" stroke-width="3"/>
+          <path d="M36 40 H58 C62 40 64 43 64 47 C64 51 61 53 56 53 H42 C37 53 34 55 34 59 C34 63 37 66 42 66 H64" fill="none" stroke="#F4F7F1" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="22" cy="34" r="2.4" fill="#F4F7F1"/>
+        </svg>
+      </div>
+      <h2>DIP 芯片 + S</h2>
+      <p>把“课”做成一颗 8 脚芯片，S 是课程本身，金脚是丝印语言。和海报的 DIP-40 最同源。</p>
+      <div class="wordmark"><b>课谱</b><span>SYLLAB</span></div>
+      <div class="small">优点：辨识度高，和 C51 / 硬件课有真关系。<br>风险：容易读成纯硬件工具，覆盖面变窄。</div>
+    </section>
+
+    <section class="card">
+      <div class="tag"><b>C · SYLLABLE BARS</b><span>最抽象</span></div>
+      <div class="markbox">
+        <svg viewBox="0 0 96 96" aria-label="方向 C">
+          <rect x="14" y="34" width="16" height="28" rx="8" fill="#14523F"/>
+          <rect x="40" y="20" width="16" height="56" rx="8" fill="#14523F"/>
+          <rect x="66" y="28" width="16" height="40" rx="8" fill="#14523F"/>
+          <circle cx="74" cy="18" r="5" fill="#C9A227"/>
+        </svg>
+      </div>
+      <h2>音节柱</h2>
+      <p>三根柱是 syl-la-ble 的节奏，也是课程进度；金点是“今天学到哪”。最轻、最适合产品界面。</p>
+      <div class="wordmark"><b>课谱</b><span>SYLLAB</span></div>
+      <div class="small">优点：现代、轻，不挑场景。<br>风险：和“课”关系最弱，离开 wordmark 会像音频工具。</div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div><b>建议</b>：先用 A，16px 可读、和 CLI 最贴；B 留给硬件主题的海报变体。</div>
+    <div><span class="pill">16px 测试</span><span class="pill">单色可反白</span><span class="pill">不引外部字体</span></div>
+  </footer>
+</div>
+</body>
+</html>

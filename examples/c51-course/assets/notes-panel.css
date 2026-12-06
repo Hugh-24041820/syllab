@@ -1,6 +1,9 @@
 :root {
   --note-ink: #1f2a3a;
+  --note-ink-2: #516070;
   --note-paper: #ffffff;
+  --note-panel: #eef3f7;
+  --note-gold: #c9a227;
   --note-accent: #3b6ea5;
   --note-border: #d8e0ea;
 }
@@ -18,6 +21,31 @@
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(20, 40, 80, .12);
   z-index: 9999;
+}
+.notes-select-btn {
+  position: fixed;
+  z-index: 9998;
+  transform: translateX(-50%);
+  border: 1px solid var(--note-accent);
+  background: var(--note-accent);
+  color: #fff;
+  font: 600 12px/1 "Microsoft YaHei", sans-serif;
+  letter-spacing: .04em;
+  padding: 8px 11px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(20, 40, 80, .2);
+  cursor: pointer;
+}
+.notes-select-btn[hidden] { display: none !important; }
+.notes-quote {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--note-gold);
+  background: var(--note-panel);
+  color: var(--note-ink-2);
+  font: 12px/1.55 "Microsoft YaHei", sans-serif;
+  max-height: 92px;
+  overflow: auto;
 }
 .notes-drawer {
   position: fixed;

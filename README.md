@@ -61,7 +61,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 ## 真实样例：3 课 C51
 
-`examples/c51-course`，每课一个 HTML，含 3 道练习、笔记面板、术语表与章节页码来源，只用本地 CSS / JS。
+`examples/c51-course`，每课一个 HTML，含 3 道练习、笔记面板（可选中课节句子、带上原文记笔记）、术语表与章节页码来源，只用本地 CSS / JS。
 
 | 课号 | 主题 | 一句话 |
 |---|---|---|
@@ -121,7 +121,7 @@ $ uv run syllab check examples/c51-course
 - **笔记不落盘到 CLI**：课节页的笔记面板存在浏览器 localStorage；`syllab notes` 读 `.notes/*.jsonl`，页面笔记不会自动汇总过来。
 - **只有一门样例**：目前只有 C51 三课；五条规则是通用的，还没按课程扩展。R3 只判断有没有 `.quiz` 块，不判题量与答案分布。
 - **模板与示例是两套课节样式**：`src/syllab/templates/course` 用 `lesson.css + quiz.js`；`examples/c51-course` 用 `lesson.css + lesson.js`。示例课程尚未套用模板 v2。
-- **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；演示视频待补。
+- **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；v2 不排演示视频。
 - **页面动画是教学模型**：扫描、串口时序不是电气仿真，未做实验台实测；打印样式只验到 A4 页数，未做视觉核对。
 
 ## Roadmap

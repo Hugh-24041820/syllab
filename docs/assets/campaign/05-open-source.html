@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 宣传效果图 05 · 开源、本地、可带走（优化版）</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:1600px;overflow:hidden}
+body{
+  background:#0B3024;color:#F4F7F1;
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","JetBrains Mono","Sarasa Mono SC",Consolas,"Courier New","Microsoft YaHei",monospace}
+
+.stage{
+  position:relative;width:1200px;height:1600px;padding:64px 72px;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(980px 720px at 84% -6%,rgba(227,192,92,.14),transparent 62%),
+    radial-gradient(760px 640px at -10% 96%,rgba(120,200,170,.10),transparent 60%),
+    linear-gradient(180deg,#0F3E2F 0%,#0B3024 56%,#08261C 100%);
+}
+.traces{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(90deg,rgba(227,192,92,.07) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(227,192,92,.05) 1px,transparent 1px);
+  background-size:60px 60px;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+}
+.content{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+
+/* ---------- 刊头与八脚命令条 ---------- */
+.ds-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:14px;border-bottom:2px solid #C9A227;
+  font-size:15px;letter-spacing:.14em;color:#E3C05C;text-transform:uppercase;
+}
+.ds-top b{font-weight:400;color:#F4F7F1}
+
+.pinstrip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:16px}
+.pin{background:#08261C;border:1px solid rgba(201,162,39,.42);padding:9px 4px 8px;text-align:center}
+.pin .n{display:block;font-size:11.5px;letter-spacing:.08em;color:#9FB5A6}
+.pin .c{display:block;margin-top:2px;font-size:16px;line-height:1.3;color:#B9CEC0}
+.pin.on{background:#E3C05C;border-color:#E3C05C}
+.pin.on .n{color:#4A3A0A}
+.pin.on .c{color:#1A1508;font-weight:700}
+
+/* ---------- 标题区 ---------- */
+.hero-text{margin-top:44px}
+.partno{margin:0;font-size:17px;letter-spacing:.2em;color:#E3C05C}
+h1{margin:14px 0 0;font-size:82px;font-weight:700;line-height:1.14;letter-spacing:.01em;color:#F4F7F1}
+h1 em{font-style:normal;color:#E3C05C}
+.sub{margin:18px 0 0;font-size:27px;line-height:1.45;color:#B9CEC0}
+
+/* ---------- 主视觉区 ---------- */
+.fig{width:100%;margin-top:50px;display:flex;flex-direction:column;gap:32px}
+
+/* 绝对主角：4 格硬核参数规格条 */
+.specs{
+  margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:#061C14;border:2px solid #C9A227;
+  box-shadow:0 20px 48px rgba(0,0,0,.35);
+}
+.specs div{
+  padding:34px 26px 32px;border-left:1px solid rgba(201,162,39,.35);
+  display:flex;flex-direction:column;
+}
+.specs div:first-child{border-left:0}
+.specs dt{font-size:15px;letter-spacing:.14em;color:#9FB5A6}
+.specs dd{
+  margin:14px 0 0;font-size:80px;font-weight:700;line-height:1.05;
+  color:#F4F7F1;letter-spacing:-.02em;
+}
+.specs dd em{font-style:normal;color:#E3C05C}
+.specs dd small{font-size:22px;font-weight:400;color:#E3C05C;margin-left:4px}
+.specs p{margin:18px 0 0;font-size:17px;line-height:1.5;color:#B9CEC0}
+
+/* 辅证：静态站导出目录树 */
+.panel{background:#061C14;border:1px solid rgba(201,162,39,.65)}
+.panel-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 28px;border-bottom:1px solid rgba(201,162,39,.35);
+  font-size:19px;color:#F4F7F1;
+}
+.panel-head .p{color:#E3C05C;margin-right:10px}
+.badge{
+  font-size:14px;letter-spacing:.08em;padding:3px 12px;
+  border:1px solid #E3C05C;color:#E3C05C;background:rgba(227,192,92,.08);
+}
+.panel-body{padding:28px 30px 32px}
+
+.tree{font-size:23px;line-height:1.95;color:#DCE7DB}
+.tree div{white-space:nowrap}
+.tree .d{color:#6E8A78;margin-right:10px}
+.tree .hl{color:#E3C05C;font-weight:700}
+.tree .dim{color:#9FB5A6}
+
+.panel-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 30px;border-top:1px solid rgba(201,162,39,.3);
+  background:rgba(0,0,0,.18);font-size:17px;color:#9FB5A6;
+}
+.panel-foot b{color:#8AD3AE;font-weight:700}
+
+/* ---------- 页脚 ---------- */
+.bottom{
+  margin-top:auto;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  padding-top:16px;border-top:1px solid rgba(201,162,39,.55);
+}
+.foot{font-size:16px;line-height:1.6;color:#B9CEC0}
+.foot b{display:block;font-size:24px;font-weight:700;color:#F4F7F1;letter-spacing:.02em}
+.foot .mono{font-size:15px;letter-spacing:.06em;color:#E3C05C}
+.foot .r{text-align:right}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="traces"></div>
+  <div class="content">
+
+    <header>
+      <div class="ds-top mono">
+        <span><b>SYLLAB · CAMPAIGN 05</b></span>
+        <span>REV 0.2 · 2026-12-06</span>
+      </div>
+      <div class="pinstrip mono">
+        <div class="pin"><span class="n">1</span><span class="c">init</span></div>
+        <div class="pin"><span class="n">2</span><span class="c">plan</span></div>
+        <div class="pin"><span class="n">3</span><span class="c">lesson</span></div>
+        <div class="pin"><span class="n">4</span><span class="c">check</span></div>
+        <div class="pin"><span class="n">5</span><span class="c">notes</span></div>
+        <div class="pin"><span class="n">6</span><span class="c">review</span></div>
+        <div class="pin"><span class="n">7</span><span class="c">status</span></div>
+        <div class="pin on"><span class="n">8</span><span class="c">export</span></div>
+      </div>
+    </header>
+
+    <section class="hero-text">
+      <p class="partno mono">PIN 08 · syllab export · MIT · 0 EXTERNAL DEPS</p>
+      <h1><em>0 依赖</em>纯本地，<br>整门课<em>打包带走</em></h1>
+      <p class="sub">MIT 开源，不引 CDN、不调模型 API；一条 export 导出静态站，断网双击即看</p>
+    </section>
+
+    <main class="fig">
+      <dl class="specs">
+        <div>
+          <dt class="mono">LICENSE</dt>
+          <dd class="mono"><em>MIT</em></dd>
+          <p>完全开源许可，源码可读可改可商用。</p>
+        </div>
+        <div>
+          <dt class="mono">EXTERNAL DEPS</dt>
+          <dd class="mono"><em>0</em><small>个</small></dd>
+          <p>不引 CDN、不引在线字体，断网可看。</p>
+        </div>
+        <div>
+          <dt class="mono">COMMANDS</dt>
+          <dd class="mono">8<small>个</small></dd>
+          <p>全链路 CLI 闭环，覆盖建课到导出。</p>
+        </div>
+        <div>
+          <dt class="mono">PYTEST</dt>
+          <dd class="mono">23<small>passed</small></dd>
+          <p>实跑全部通过，核心覆盖率 73%。</p>
+        </div>
+      </dl>
+
+      <div class="panel">
+        <div class="panel-head mono">
+          <span><span class="p">$</span>uv run syllab export examples/c51-course</span>
+          <span class="badge">导出到 site/</span>
+        </div>
+        <div class="panel-body">
+          <div class="tree mono">
+            <div><span class="hl">site/</span></div>
+            <div><span class="d">├─</span>index.html <span class="dim">· 课程总览入口</span></div>
+            <div><span class="d">├─</span>lessons/</div>
+            <div><span class="d">│ </span> 0001-定时器中断与LED跑马灯.html</div>
+            <div><span class="d">│ </span> 0002-六位数码管动态扫描.html</div>
+            <div><span class="d">│ </span> 0003-串口方式1与帧格式.html</div>
+            <div><span class="d">└─</span>assets/</div>
+            <div><span class="d">  </span> lesson.css · lesson.js · notes-panel.css · notes-panel.js</div>
+            <div><span class="d">  </span> seg7.js · seg7.css · calc51.js · calc51.css</div>
+          </div>
+        </div>
+        <div class="panel-foot mono">
+          <span>单文件夹即可打包分享、部署 GitHub Pages 或离线打开</span>
+          <b>LOCAL FIRST · 0 CDN</b>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom">
+      <div class="foot">
+        <b>课谱 Syllab</b>
+        <span class="mono">hugh-24041820.github.io/syllab</span>
+      </div>
+      <div class="foot r mono">青空计划 · 系统赛道</div>
+    </footer>
+
+  </div>
+</div>
+</body>
+</html>

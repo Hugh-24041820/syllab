@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 宣传效果图 02 · 一条命令开一门课（优化版）</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:1600px;overflow:hidden}
+body{
+  background:#0B3024;color:#F4F7F1;
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","JetBrains Mono","Sarasa Mono SC",Consolas,"Courier New","Microsoft YaHei",monospace}
+
+.stage{
+  position:relative;width:1200px;height:1600px;padding:64px 72px;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(980px 720px at 84% -6%,rgba(227,192,92,.14),transparent 62%),
+    radial-gradient(760px 640px at -10% 96%,rgba(120,200,170,.10),transparent 60%),
+    linear-gradient(180deg,#0F3E2F 0%,#0B3024 56%,#08261C 100%);
+}
+.traces{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(90deg,rgba(227,192,92,.07) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(227,192,92,.05) 1px,transparent 1px);
+  background-size:60px 60px;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+}
+.content{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+
+/* ---------- 刊头与八脚命令条 ---------- */
+.ds-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:14px;border-bottom:2px solid #C9A227;
+  font-size:15px;letter-spacing:.14em;color:#E3C05C;text-transform:uppercase;
+}
+.ds-top b{font-weight:400;color:#F4F7F1}
+
+.pinstrip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:16px}
+.pin{background:#08261C;border:1px solid rgba(201,162,39,.42);padding:9px 4px 8px;text-align:center}
+.pin .n{display:block;font-size:11.5px;letter-spacing:.08em;color:#9FB5A6}
+.pin .c{display:block;margin-top:2px;font-size:16px;line-height:1.3;color:#B9CEC0}
+.pin.on{background:#E3C05C;border-color:#E3C05C}
+.pin.on .n{color:#4A3A0A}
+.pin.on .c{color:#1A1508;font-weight:700}
+
+/* ---------- 标题区 ---------- */
+.hero-text{margin-top:48px}
+.partno{margin:0;font-size:17px;letter-spacing:.2em;color:#E3C05C}
+h1{margin:16px 0 0;font-size:92px;font-weight:700;line-height:1.12;letter-spacing:.01em;color:#F4F7F1}
+h1 em{font-style:normal;color:#E3C05C}
+.sub{margin:22px 0 0;font-size:28px;line-height:1.45;color:#B9CEC0}
+
+/* ---------- 主视觉区 ---------- */
+.fig{width:100%;margin-top:52px;display:flex;flex-direction:column;gap:32px}
+
+.term{background:#061C14;border:1px solid rgba(201,162,39,.65)}
+.term.hero{border:2px solid #C9A227;box-shadow:0 20px 48px rgba(0,0,0,.35)}
+.term-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 28px;border-bottom:1px solid rgba(201,162,39,.35);
+  font-size:17px;letter-spacing:.08em;color:#9FB5A6;
+}
+.term-head .title{color:#F4F7F1;font-weight:700}
+.badge{
+  font-size:14px;letter-spacing:.08em;padding:3px 12px;
+  border:1px solid #E3C05C;color:#E3C05C;background:rgba(227,192,92,.08);
+}
+.term-body{padding:28px 30px 32px}
+
+.cmd{font-size:26px;color:#F4F7F1;font-weight:700}
+.cmd .p{color:#E3C05C;margin-right:12px}
+
+.out{margin-top:18px;font-size:22px;line-height:1.9;color:#DCE7DB}
+.out .k{color:#9FB5A6}
+.out .hl{color:#E3C05C;font-weight:700}
+.steps-inline{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
+  margin-top:20px;padding-top:20px;border-top:1px dashed rgba(201,162,39,.3);
+}
+.step-item{font-size:19px;color:#B9CEC0}
+.step-item b{display:block;color:#E3C05C;font-size:16px;margin-bottom:4px}
+
+/* 排课表（绝对视觉中心） */
+.plan{
+  margin-top:26px;width:100%;border-collapse:collapse;
+  border:1px solid rgba(201,162,39,.55);font-size:24px;
+}
+.plan th{
+  font-weight:700;font-size:17px;letter-spacing:.1em;color:#E3C05C;
+  text-align:left;padding:18px 22px;background:rgba(227,192,92,.08);
+  border-bottom:1px solid rgba(201,162,39,.55);border-right:1px solid rgba(201,162,39,.25);
+}
+.plan td{
+  padding:30px 22px;border-bottom:1px solid rgba(201,162,39,.2);
+  border-right:1px solid rgba(201,162,39,.25);color:#F4F7F1;
+}
+.plan th:last-child,.plan td:last-child{border-right:0}
+.plan tr:last-child td{border-bottom:0}
+.plan td.id{color:#E3C05C;font-weight:700;width:140px}
+.plan td.pre{width:180px}
+.pre-tag{
+  display:inline-block;padding:3px 14px;font-size:17px;
+  background:#123F2C;border:1px solid rgba(138,211,174,.45);color:#8AD3AE;
+}
+.pre-tag.none{background:transparent;border-color:rgba(159,181,166,.35);color:#9FB5A6}
+
+.term-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 30px;border-top:1px solid rgba(201,162,39,.3);
+  background:rgba(0,0,0,.18);font-size:17px;color:#9FB5A6;
+}
+.term-foot b{color:#8AD3AE;font-weight:700}
+
+/* ---------- 页脚 ---------- */
+.bottom{
+  margin-top:auto;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  padding-top:16px;border-top:1px solid rgba(201,162,39,.55);
+}
+.foot{font-size:16px;line-height:1.6;color:#B9CEC0}
+.foot b{display:block;font-size:24px;font-weight:700;color:#F4F7F1;letter-spacing:.02em}
+.foot .mono{font-size:15px;letter-spacing:.06em;color:#E3C05C}
+.foot .r{text-align:right}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="traces"></div>
+  <div class="content">
+
+    <header>
+      <div class="ds-top mono">
+        <span><b>SYLLAB · CAMPAIGN 02</b></span>
+        <span>REV 0.2 · 2026-12-06</span>
+      </div>
+      <div class="pinstrip mono">
+        <div class="pin on"><span class="n">1</span><span class="c">init</span></div>
+        <div class="pin on"><span class="n">2</span><span class="c">plan</span></div>
+        <div class="pin"><span class="n">3</span><span class="c">lesson</span></div>
+        <div class="pin"><span class="n">4</span><span class="c">check</span></div>
+        <div class="pin"><span class="n">5</span><span class="c">notes</span></div>
+        <div class="pin"><span class="n">6</span><span class="c">review</span></div>
+        <div class="pin"><span class="n">7</span><span class="c">status</span></div>
+        <div class="pin"><span class="n">8</span><span class="c">export</span></div>
+      </div>
+    </header>
+
+    <section class="hero-text">
+      <p class="partno mono">PIN 01–02 · syllab init / syllab plan · 实测输出</p>
+      <h1>一条命令，<em>开一门课</em></h1>
+      <p class="sub">init 一键建工作区，plan 按前置依赖排课；全部落成普通文件，零数据库</p>
+    </section>
+
+    <main class="fig">
+      <div class="term">
+        <div class="term-head mono">
+          <span class="title">STEP 01 · 初始化课程工作区</span>
+          <span class="badge">建工作区</span>
+        </div>
+        <div class="term-body">
+          <div class="cmd mono"><span class="p">$</span>uv run syllab init c51</div>
+          <div class="out mono">
+            <div>✓ 课程工作区已建立：<span class="hl">…\c51-course</span> <span class="k">（共生成 14 个普通文件）</span></div>
+          </div>
+          <div class="steps-inline mono">
+            <div class="step-item"><b>01. 写目标</b>编辑 MISSION.md</div>
+            <div class="step-item"><b>02. 排课节</b>编辑 syllabus.md</div>
+            <div class="step-item"><b>03. 跑校验</b>运行 syllab check</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="term hero">
+        <div class="term-head mono">
+          <span class="title">STEP 02 · 按前置依赖自动排课（c51-course）</span>
+          <span class="badge">拓扑排课</span>
+        </div>
+        <div class="term-body">
+          <div class="cmd mono"><span class="p">$</span>uv run syllab plan examples/c51-course</div>
+          <table class="plan mono">
+            <thead>
+              <tr><th>课号</th><th>课程主题</th><th>前置依赖</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="id">0001</td>
+                <td>定时器中断与 LED 跑马灯</td>
+                <td class="pre"><span class="pre-tag none">无前置</span></td>
+              </tr>
+              <tr>
+                <td class="id">0002</td>
+                <td>六位数码管动态扫描</td>
+                <td class="pre"><span class="pre-tag">← 0001</span></td>
+              </tr>
+              <tr>
+                <td class="id">0003</td>
+                <td>串口方式 1 与帧格式</td>
+                <td class="pre"><span class="pre-tag">← 0001</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="term-foot mono">
+          <span>所有课节与记录均为本地 Markdown / HTML</span>
+          <b>PLAIN FILES · NO DATABASE</b>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom">
+      <div class="foot">
+        <b>课谱 Syllab</b>
+        <span class="mono">hugh-24041820.github.io/syllab</span>
+      </div>
+      <div class="foot r mono">青空计划 · 系统赛道</div>
+    </footer>
+
+  </div>
+</div>
+</body>
+</html>

@@ -30,6 +30,32 @@
   z-index: 9999;
 }
 .notes-orb:hover { background: #0F3E2F; }
+.notes-select-btn {
+  position: fixed;
+  z-index: 9998;
+  transform: translateX(-50%);
+  border: 1px solid var(--note-accent);
+  background: var(--note-accent);
+  color: #F4F7F1;
+  font: 600 12px/1 "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: .04em;
+  padding: 8px 11px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(15, 26, 21, .22);
+  cursor: pointer;
+}
+.notes-select-btn:hover { background: #0F3E2F; }
+.notes-select-btn[hidden] { display: none !important; }
+.notes-quote {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--note-gold);
+  background: var(--note-panel);
+  color: var(--note-ink-2);
+  font: 12px/1.55 "Microsoft YaHei", system-ui, sans-serif;
+  max-height: 92px;
+  overflow: auto;
+}
 .notes-orb:focus-visible,
 .notes-drawer button:focus-visible,
 .notes-drawer textarea:focus-visible {
