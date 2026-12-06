@@ -53,6 +53,8 @@
 
 > 先读 `handoff/PROTOCOL.md`。开工 `just start trae "v2-core"`；每完成一个可验证点 `just sync trae "v2-core"`；收工更新 `memory/CONTEXT.md` + `handoff/to-hermes.md` + `just end trae`。
 > 计划全文：`D:\文档\青空计划黑客松\.hermes\plans\2026-12-06_0938-syllab-v2.md`
+>
+> **并行会话约定（2026-12-06 11:40）**：A/B/C 三个会话并行，D 收尾；并行会话只改自己拥有的文件，**不执行 git commit/push**，不执行 `just start/sync`；最后由 Hermes/集成会话统一验证和提交。每会话把结果写 `handoff/from-<name>.md`。
 
 ## 研究结论（已确认，直接用）
 
@@ -72,7 +74,7 @@
 
 **先读**：`AGENTS.md`、`memory/AGENT.md`、`memory/CONTEXT.md`、`src/syllab/cli.py`、`tests/test_check.py`、`examples/c51-course/`。
 
-**允许改**：`src/syllab/cli.py`、新增 `tests/test_plan.py` / `test_notes.py` / `test_review.py` / `test_lesson.py`、`README.md` 命令表。
+**允许改**：`src/syllab/cli.py`、新增 `tests/test_plan.py` / `test_notes.py` / `test_review.py` / `test_lesson.py`。
 
 **禁止**：接 LLM API；改 `check` 已有 5 条规则；改 `docs/assets/*.png`；新增依赖；自动 `git push`。
 
@@ -163,7 +165,7 @@ uv run syllab export examples/c51-course    # site/ 可打开
 
 **目标**：README 能照着跑；演示脚本能直接录；视频素材规格达标。
 
-**允许改**：`README.md`、`CHANGELOG.md`、`docs/演示脚本.md`、`docs/index.html` 文案。
+**允许改**：`README.md`、`CHANGELOG.md`、`docs/演示脚本.md`。
 
 **禁止**：改代码；写未验证的功能；贴个人信息。
 
