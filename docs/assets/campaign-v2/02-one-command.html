@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 产品宣传图 02 · 一条命令开一门课</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{
+  background:#F7F8F4;color:#10231B;
+  font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+
+.canvas{
+  position:relative;width:1600px;height:900px;padding:42px 72px 38px;
+  display:flex;flex-direction:column;
+  background-image:
+    linear-gradient(90deg,rgba(20,82,63,.05) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(20,82,63,.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* ---------- 顶部品牌 ---------- */
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #D3DAD0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;display:block}
+.brand b{font-size:22px;letter-spacing:.02em}
+.brand .en{font-size:12px;letter-spacing:.26em;color:#14523F}
+.badge{
+  margin-left:10px;padding:5px 12px;border:1px solid #B8C7BB;border-radius:999px;
+  font-size:13px;letter-spacing:.04em;color:#14523F;background:#fff;
+}
+.meta{font-size:12px;letter-spacing:.14em;color:#62756A}
+
+/* ---------- 主体 ---------- */
+.main{flex:1;display:grid;grid-template-columns:520px 1fr;gap:56px;align-items:center;padding-top:8px}
+
+h1{margin:0;font-size:54px;line-height:1.18;letter-spacing:-.01em;font-weight:700}
+h1 em{font-style:normal;color:#14523F;box-shadow:inset 0 -14px 0 rgba(201,162,39,.30)}
+.sub{margin:20px 0 0;font-size:19px;line-height:1.75;color:#4D6156}
+.sub code{font-family:"Cascadia Mono",Consolas,monospace;font-size:17px;color:#14523F}
+
+.points{margin:32px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.points li{display:flex;gap:14px;align-items:flex-start}
+.points .ic{
+  flex:0 0 30px;height:30px;margin-top:2px;border-radius:8px;background:#14523F;
+  display:flex;align-items:center;justify-content:center;
+}
+.points .ic svg{width:16px;height:16px;display:block}
+.points b{display:block;font-size:19px;letter-spacing:.01em}
+.points span{display:block;margin-top:3px;font-size:15px;line-height:1.6;color:#62756A}
+
+/* ---------- 右侧终端 ---------- */
+.win{
+  background:#0C1A14;border:1px solid #1E3328;border-radius:14px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(16,35,27,.14),0 2px 6px rgba(16,35,27,.06);
+}
+.bar{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px;background:#10231B;border-bottom:1px solid #1E3328}
+.bar i{width:10px;height:10px;border-radius:50%;background:#2C4437;display:block}
+.bar .path{margin-left:10px;font-size:13px;letter-spacing:.02em;color:#8FA89A}
+.bar .real{margin-left:auto;font-size:12px;letter-spacing:.06em;color:#6E8A78}
+.body{padding:22px 26px 24px;font-size:15px;line-height:1.7;color:#CFE0D4}
+.cmd{color:#EAF3EC}
+.cmd b{color:#7FD1A8;font-weight:400;margin-right:8px}
+.gap{height:14px}
+
+/* Rich 面板：边框用 CSS 画，内容逐字取自真实输出 */
+.panel{position:relative;border:1px solid #2C4437;border-radius:3px;padding:16px 18px 14px;margin-top:10px}
+.panel .pt{
+  position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+  padding:0 12px;background:#0C1A14;font-size:14px;letter-spacing:.06em;color:#8FA89A;white-space:nowrap;
+}
+.panel .row{white-space:nowrap}
+.panel .dim{color:#6E8A78}
+.plain{margin-top:10px;white-space:nowrap}
+
+/* Rich 表格：边框用 CSS 画，单元格文字逐字取自真实输出 */
+.tbl{margin-top:10px;border:1px solid #2C4437;border-radius:3px;overflow:hidden}
+.tbl .tcap{display:block;padding:8px 0;text-align:center;font-size:14px;letter-spacing:.06em;color:#8FA89A;border-bottom:1px solid #2C4437}
+.tbl .r{display:grid;grid-template-columns:96px 1fr 96px;border-bottom:1px solid #22382C}
+.tbl .r:last-child{border-bottom:0}
+.tbl .r span{padding:8px 14px;border-right:1px solid #22382C;white-space:nowrap}
+.tbl .r span:last-child{border-right:0}
+.tbl .h{color:#6E8A78;font-size:13px;letter-spacing:.06em}
+.tbl .c1{color:#EAF3EC}
+.tbl .c3{color:#7FD1A8}
+
+/* ---------- 底部胶囊 ---------- */
+.foot{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid #D3DAD0}
+.cap{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+  background:#fff;border:1px solid #C9D2C8;font-size:15px;letter-spacing:.02em;color:#10231B;
+}
+.cap i{width:7px;height:7px;border-radius:50%;background:#C9A227;display:block}
+.foot .url{margin-left:auto;font-size:13px;letter-spacing:.04em;color:#62756A}
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 96 96" aria-label="课谱 Syllab">
+        <rect width="96" height="96" rx="22" fill="#14523F"/>
+        <rect x="1.5" y="1.5" width="93" height="93" rx="20.5" fill="none" stroke="#C9A227" stroke-opacity=".65" stroke-width="3"/>
+        <path d="M26 32 L40 48 L26 64" fill="none" stroke="#F4F7F1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 36 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 48 H64" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 60 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div><b>课谱</b> <span class="en mono">SYLLAB</span></div>
+      <span class="badge">CLI / TUI 学习工作流</span>
+    </div>
+    <div class="meta mono">02 / 05 · INIT + PLAN</div>
+  </header>
+
+  <main class="main">
+    <section>
+      <h1>一条命令，<em>开一门课</em></h1>
+      <p class="sub"><code>init</code> 建工作区，<code>plan</code> 按前置排课；目标、资料、课节、记录一次落成普通文件。</p>
+
+      <ul class="points">
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M2 4.5 H6 L7.5 6 H14 V13 H2 Z" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div><b>建目录</b><span>目标、资料、课节、记录、模板一次生成</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 4 H13 M3 8 H13 M3 12 H13" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><b>排前置</b><span>plan 按依赖顺序列出课节与前置，支持 --json</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 2.5 H10 L13 5.5 V13.5 H3 Z" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div><b>落成文件</b><span>14 个普通文件：Markdown / HTML / CSS / JS</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="win">
+      <div class="bar">
+        <i></i><i></i><i></i>
+        <span class="path mono">终端 · uv run syllab</span>
+        <span class="real mono">真实命令输出</span>
+      </div>
+      <div class="body mono">
+
+        <div class="cmd"><b>$</b>uv run syllab init c51</div>
+        <div class="panel">
+          <span class="pt">课谱 · init</span>
+          <div class="row">课程工作区已建立：D:\courses\c51-course</div>
+          <div class="gap"></div>
+          <div class="row">下一步：</div>
+          <div class="row">&nbsp;&nbsp;1. 编辑 MISSION.md，写清为什么学</div>
+          <div class="row">&nbsp;&nbsp;2. 编辑 syllabus.md，排课节</div>
+          <div class="row">&nbsp;&nbsp;3. 运行 syllab check c51-course</div>
+        </div>
+
+        <div class="gap" style="height:20px"></div>
+
+        <div class="cmd"><b>$</b>uv run syllab plan examples/c51-course</div>
+        <div class="tbl">
+          <div class="tcap">课节计划 · c51-course</div>
+          <div class="r h"><span>课号</span><span>主题</span><span>前置</span></div>
+          <div class="r"><span class="c1">0001</span><span class="c1">定时器中断与 LED 跑马灯</span><span class="c3">—</span></div>
+          <div class="r"><span class="c1">0002</span><span class="c1">六位数码管动态扫描</span><span class="c3">0001</span></div>
+          <div class="r"><span class="c1">0003</span><span class="c1">串口方式 1 与帧格式</span><span class="c3">0001</span></div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="cap"><i></i><span class="mono">8 commands</span></span>
+    <span class="cap"><i></i><span class="mono">14 files</span></span>
+    <span class="cap"><i></i><span class="mono">0 setup</span></span>
+    <span class="url mono">hugh-24041820.github.io/syllab</span>
+  </footer>
+
+</div>
+</body>
+</html>

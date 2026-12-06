@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 产品宣传图 03 · 规范由代码报错</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{
+  background:#F7F8F4;color:#10231B;
+  font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+
+.canvas{
+  position:relative;width:1600px;height:900px;padding:42px 72px 38px;
+  display:flex;flex-direction:column;
+  background-image:
+    linear-gradient(90deg,rgba(20,82,63,.05) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(20,82,63,.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* ---------- 顶部品牌 ---------- */
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #D3DAD0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;display:block}
+.brand b{font-size:22px;letter-spacing:.02em}
+.brand .en{font-size:12px;letter-spacing:.26em;color:#14523F}
+.badge{
+  margin-left:10px;padding:5px 12px;border:1px solid #B8C7BB;border-radius:999px;
+  font-size:13px;letter-spacing:.04em;color:#14523F;background:#fff;
+}
+.meta{font-size:12px;letter-spacing:.14em;color:#62756A}
+
+/* ---------- 主体 ---------- */
+.main{flex:1;display:grid;grid-template-columns:520px 1fr;gap:56px;align-items:center;padding-top:8px}
+
+h1{margin:0;font-size:54px;line-height:1.18;letter-spacing:-.01em;font-weight:700}
+h1 em{font-style:normal;color:#14523F;box-shadow:inset 0 -14px 0 rgba(201,162,39,.30)}
+.sub{margin:20px 0 0;font-size:19px;line-height:1.75;color:#4D6156}
+.sub code{font-family:"Cascadia Mono",Consolas,monospace;font-size:17px;color:#14523F}
+
+.points{margin:32px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.points li{display:flex;gap:14px;align-items:flex-start}
+.points .ic{
+  flex:0 0 30px;height:30px;margin-top:2px;border-radius:8px;background:#14523F;
+  display:flex;align-items:center;justify-content:center;
+}
+.points .ic svg{width:16px;height:16px;display:block}
+.points b{display:block;font-size:19px;letter-spacing:.01em}
+.points span{display:block;margin-top:3px;font-size:15px;line-height:1.6;color:#62756A}
+
+/* ---------- 右侧：真实终端截图 + 红绿状态卡 ---------- */
+.right{display:flex;gap:32px;align-items:center}
+.stack{position:relative;width:640px;padding-bottom:28px}
+.stack .s1,.stack .s2{position:absolute;border-radius:12px}
+.stack .s1{left:-14px;right:14px;top:14px;bottom:14px;background:#DCE8E0;border:1px solid #C3D3C8}
+.stack .s2{left:-28px;right:28px;top:28px;bottom:0;background:#fff;border:1px solid rgba(201,162,39,.6)}
+.shot{
+  position:relative;width:640px;border:1px solid #1C2946;border-radius:12px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(16,35,27,.16),0 2px 6px rgba(16,35,27,.06);
+  background:#0a1020;
+}
+.crop{background:url(../terminal.png) no-repeat;background-size:1333.33px auto}
+.crop.before{width:640px;height:298px;background-position:-18.33px -18.33px}
+.crop.after{width:640px;height:153px;background-position:-674.17px -18.33px;border-top:1px solid #1C2946}
+.shot .cap{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 16px;background:#0d1529;border-top:1px solid #1C2946;
+  font-size:12px;letter-spacing:.06em;color:#8FA0C2;
+}
+
+.stat{width:208px;border-radius:12px;overflow:hidden;border:1px solid #D9DED6;background:#fff;box-shadow:0 12px 28px rgba(16,35,27,.09)}
+.stat .half{padding:18px 18px 20px}
+.stat .half + .half{border-top:1px solid #E7ECE4}
+.stat .lb{display:block;font-size:12px;letter-spacing:.04em;color:#62756A}
+.stat b{display:block;margin-top:8px;font-size:30px;line-height:1.1;letter-spacing:-.01em}
+.stat .ex{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:6px;font-size:14px;letter-spacing:.04em}
+.stat .bad{background:#FDF1EF}
+.stat .bad b{color:#A23A22}
+.stat .bad .ex{background:#F6D9D2;color:#8C2F1B}
+.stat .good{background:#EDF6F0}
+.stat .good b{color:#14523F}
+.stat .good .ex{background:#D5EADC;color:#14523F}
+
+/* ---------- 底部胶囊 ---------- */
+.foot{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid #D3DAD0}
+.cap{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+  background:#fff;border:1px solid #C9D2C8;font-size:15px;letter-spacing:.02em;color:#10231B;
+}
+.cap i{width:7px;height:7px;border-radius:50%;background:#C9A227;display:block}
+.foot .url{margin-left:auto;font-size:13px;letter-spacing:.04em;color:#62756A}
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 96 96" aria-label="课谱 Syllab">
+        <rect width="96" height="96" rx="22" fill="#14523F"/>
+        <rect x="1.5" y="1.5" width="93" height="93" rx="20.5" fill="none" stroke="#C9A227" stroke-opacity=".65" stroke-width="3"/>
+        <path d="M26 32 L40 48 L26 64" fill="none" stroke="#F4F7F1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 36 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 48 H64" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 60 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div><b>课谱</b> <span class="en mono">SYLLAB</span></div>
+      <span class="badge">CLI / TUI 学习工作流</span>
+    </div>
+    <div class="meta mono">03 / 05 · CHECK</div>
+  </header>
+
+  <main class="main">
+    <section>
+      <h1>提示词约束太弱，<br>规范该由<em>代码报错</em></h1>
+      <p class="sub">5 条确定性规则逐条拦截：坏课 <code>exit 1</code>，修好 <code>exit 0</code>，不靠提示词碰运气。</p>
+
+      <ul class="points">
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M4 3 H12 M4 13 H12 M6 3 L10 13" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><b>公式残留</b><span>正文里有 $...$ LaTeX 源码，纯文件打开不会渲染</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 3 H13 V13 H3 Z M5.5 6.5 H10.5 M5.5 9.5 H10.5" fill="none" stroke="#F4F7F1" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+          <div><b>缺练习</b><span>没有 .quiz 练习块，课节学完没法自测</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 8 H11 M8 5 L11 8 L8 11 M13 4 V12" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>前向引用</b><span>引用了课号更大的那一课，学生还没学到</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="right">
+      <div class="stack">
+        <span class="s2"></span>
+        <span class="s1"></span>
+        <div class="shot">
+          <div class="crop before"></div>
+          <div class="crop after"></div>
+          <div class="cap mono"><span>真实截图 · docs/assets/terminal.png</span><span>before / after</span></div>
+        </div>
+      </div>
+
+      <aside class="stat">
+        <div class="half bad">
+          <span class="lb">修前 · broken-course</span>
+          <b>4 个错误</b>
+          <span class="ex mono">exit 1</span>
+        </div>
+        <div class="half good">
+          <span class="lb">修后 · c51-course</span>
+          <b>0 个错误</b>
+          <span class="ex mono">exit 0</span>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="cap"><i></i><span class="mono">4 ERR → 0</span></span>
+    <span class="cap"><i></i><span class="mono">exit 1 → 0</span></span>
+    <span class="cap"><i></i><span class="mono">5 rules</span></span>
+    <span class="url mono">hugh-24041820.github.io/syllab</span>
+  </footer>
+
+</div>
+</body>
+</html>

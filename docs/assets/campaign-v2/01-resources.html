@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 产品宣传图 01 · 资料统一归档</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden}
+body{
+  background:#F7F8F4;color:#10231B;
+  font-family:"Source Han Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace}
+
+.canvas{
+  position:relative;width:1600px;height:900px;padding:42px 72px 38px;
+  display:flex;flex-direction:column;
+  background-image:
+    linear-gradient(90deg,rgba(20,82,63,.05) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(20,82,63,.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* ---------- 顶部品牌 ---------- */
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #D3DAD0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;display:block}
+.brand b{font-size:22px;letter-spacing:.02em}
+.brand .en{font-size:12px;letter-spacing:.26em;color:#14523F}
+.badge{
+  margin-left:10px;padding:5px 12px;border:1px solid #B8C7BB;border-radius:999px;
+  font-size:13px;letter-spacing:.04em;color:#14523F;background:#fff;
+}
+.meta{font-size:12px;letter-spacing:.14em;color:#62756A}
+
+/* ---------- 主体 ---------- */
+.main{flex:1;display:grid;grid-template-columns:520px 1fr;gap:56px;align-items:center;padding-top:8px}
+
+h1{margin:0;font-size:54px;line-height:1.18;letter-spacing:-.01em;font-weight:700}
+h1 em{font-style:normal;color:#14523F;box-shadow:inset 0 -14px 0 rgba(201,162,39,.30)}
+.sub{margin:20px 0 0;font-size:19px;line-height:1.75;color:#4D6156}
+.sub code{font-family:"Cascadia Mono",Consolas,monospace;font-size:17px;color:#14523F}
+
+.points{margin:32px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.points li{display:flex;gap:14px;align-items:flex-start}
+.points .ic{
+  flex:0 0 30px;height:30px;margin-top:2px;border-radius:8px;background:#14523F;
+  display:flex;align-items:center;justify-content:center;
+}
+.points .ic svg{width:16px;height:16px;display:block}
+.points b{display:block;font-size:19px;letter-spacing:.01em}
+.points span{display:block;margin-top:3px;font-size:15px;line-height:1.6;color:#62756A}
+
+/* ---------- 右侧真实内容窗 ---------- */
+.win{
+  background:#fff;border:1px solid #D9DED6;border-radius:14px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(16,35,27,.08),0 2px 6px rgba(16,35,27,.04);
+}
+.bar{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px;background:#F2F5EF;border-bottom:1px solid #E2E8DF}
+.bar i{width:10px;height:10px;border-radius:50%;background:#CBD5C9;display:block}
+.bar .path{margin-left:10px;font-size:13px;letter-spacing:.02em;color:#14523F}
+.bar .real{margin-left:auto;font-size:12px;letter-spacing:.06em;color:#62756A}
+.body{padding:18px 22px 20px}
+
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sec-head b{font-size:14px;letter-spacing:.04em;color:#10231B}
+.sec-head span{font-size:12px;letter-spacing:.06em;color:#62756A}
+
+.tree{font-size:14px;line-height:1.85;color:#31463B}
+.tree div{white-space:nowrap}
+.tree .d{color:#A9B8AC}
+.tree .f{color:#10231B}
+.tree .hl{color:#14523F;font-weight:700}
+.tree .n{color:#7A8C80;margin-left:10px;font-size:13px}
+.tree .files{color:#31463B;margin-left:10px;font-size:13px}
+.tree .files i{font-style:normal;color:#A9B8AC;margin:0 6px}
+
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+th{
+  font-weight:400;font-size:12px;letter-spacing:.08em;color:#62756A;text-align:left;
+  padding:0 10px 8px;border-bottom:1px solid #E2E8DF;
+}
+td{padding:11px 10px;border-bottom:1px solid #EEF2EC;color:#31463B;vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:0}
+td.k{color:#14523F;font-weight:700;white-space:nowrap}
+td.src{font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;color:#10231B}
+td.use{color:#4D6156}
+
+.divider{height:1px;background:#E7ECE4;margin:16px 0 14px}
+
+/* ---------- 底部胶囊 ---------- */
+.foot{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid #D3DAD0}
+.cap{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;
+  background:#fff;border:1px solid #C9D2C8;font-size:15px;letter-spacing:.02em;color:#10231B;
+}
+.cap i{width:7px;height:7px;border-radius:50%;background:#C9A227;display:block}
+.foot .url{margin-left:auto;font-size:13px;letter-spacing:.04em;color:#62756A}
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 96 96" aria-label="课谱 Syllab">
+        <rect width="96" height="96" rx="22" fill="#14523F"/>
+        <rect x="1.5" y="1.5" width="93" height="93" rx="20.5" fill="none" stroke="#C9A227" stroke-opacity=".65" stroke-width="3"/>
+        <path d="M26 32 L40 48 L26 64" fill="none" stroke="#F4F7F1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 36 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 48 H64" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 60 H70" stroke="#F4F7F1" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div><b>课谱</b> <span class="en mono">SYLLAB</span></div>
+      <span class="badge">CLI / TUI 学习工作流</span>
+    </div>
+    <div class="meta mono">01 / 05 · RESOURCES</div>
+  </header>
+
+  <main class="main">
+    <section>
+      <h1>告别零散文件夹，<br>课程资料<em>统一归档</em></h1>
+      <p class="sub">课件、教材、实验代码、可视化组件，统一登记到 <code>RESOURCES.md</code>；来源、页码、用途都能追溯。</p>
+
+      <ul class="points">
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M2 8.4 L6 12.4 L14 4" fill="none" stroke="#F4F7F1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>来源可追溯</b><span>每条资料写明来源范围、页码、用途与使用方式</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 4.5 H13 M3 8 H13 M3 11.5 H9" fill="none" stroke="#F4F7F1" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <div><b>换 AI 接着教</b><span>AGENTS.md + MISSION.md 是给下一个 AI 的上下文契约</span></div>
+        </li>
+        <li>
+          <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 2.5 H10 L13 5.5 V13.5 H3 Z" fill="none" stroke="#F4F7F1" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <div><b>普通文件</b><span>Markdown / HTML / CSS / JS，没有数据库、没有云端</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="win">
+      <div class="bar">
+        <i></i><i></i><i></i>
+        <span class="path mono">examples/c51-course/</span>
+        <span class="real mono">真实课程工作区</span>
+      </div>
+      <div class="body">
+
+        <div class="sec-head"><b>目录树</b><span class="mono">init 一次落成</span></div>
+        <div class="tree mono">
+          <div><span class="d">├─</span> <span class="hl">MISSION.md</span><span class="n">为什么学、学完的证据</span></div>
+          <div><span class="d">├─</span> <span class="hl">RESOURCES.md</span><span class="n">资料清单：来源范围 / 用途 / 使用方式</span></div>
+          <div><span class="d">├─</span> <span class="f">syllabus.md</span><span class="n">课节与依赖</span></div>
+          <div><span class="d">├─</span> <span class="f">AGENTS.md</span><span class="n">任意 AI 接手即读的规则</span></div>
+          <div><span class="d">├─</span> <span class="f">lessons/</span><span class="files">0001-定时器中断与LED跑马灯.html<i>·</i>0002-六位数码管动态扫描.html<i>·</i>0003-串口方式1与帧格式.html</span></div>
+          <div><span class="d">├─</span> <span class="f">assets/</span><span class="n">lesson.css · lesson.js · notes-panel.js · seg7.js · calc51.js</span></div>
+          <div><span class="d">├─</span> <span class="f">reference/glossary.md</span><span class="n">课程术语表</span></div>
+          <div><span class="d">├─</span> <span class="f">records/</span><span class="n">每学完一课写一份记录</span></div>
+          <div><span class="d">└─</span> <span class="f">notes/</span><span class="n">syllab notes 汇总 .notes/*.jsonl</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="sec-head"><b>RESOURCES.md</b><span class="mono">资料清单 · 真实行</span></div>
+        <table>
+          <thead>
+            <tr><th style="width:104px">资料</th><th style="width:212px">来源范围</th><th style="width:196px">用途</th><th>使用方式</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="k">课程课件</td><td class="src">第 4 章 p103–106</td><td class="use">T0 定时器与中断</td><td class="use">改写为本课讲解，不整段复制</td></tr>
+            <tr><td class="k">教材</td><td class="src">6.1.2、6.2.1、6.3.1</td><td class="use">机器周期、定时器、中断入口</td><td class="use">定义与公式核对</td></tr>
+            <tr><td class="k">实验代码</td><td class="src">lab-01-marquee/main.c</td><td class="use">LED 跑马灯</td><td class="use">T1 例程改写为任务要求的 T0 20 ms 版本</td></tr>
+            <tr><td class="k">可视化组件</td><td class="src">03-教学/assets/seg7.js、seg7.css</td><td class="use">段码与扫描</td><td class="use">原样复制到课程 assets</td></tr>
+          </tbody>
+        </table>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="cap"><i></i><span class="mono">RESOURCES.md</span></span>
+    <span class="cap"><i></i><span class="mono">MISSION.md</span></span>
+    <span class="cap"><i></i><span class="mono">records/</span></span>
+    <span class="url mono">hugh-24041820.github.io/syllab</span>
+  </footer>
+
+</div>
+</body>
+</html>

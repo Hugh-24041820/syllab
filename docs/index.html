@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>课谱 Syllab · 把 AI 讲的一门课变成能检查的学习工程</title>
-<meta name="description" content="课谱是给用 AI 学工科课程的大学生做的课程学习工作流引擎：CLI 管状态，AI 管内容，HTML 管呈现。教学规范写成命令，错了会报错。">
+<meta name="description" content="课谱是给用 AI 学工科课程的大学生做的 CLI/TUI 学习工作流工具链：CLI 管状态，AI 管内容，HTML 管呈现。教学规范写成命令，错了会报错。">
 <style>
 /* ============================================================
    课谱落地页 v2 — 元件丝印 × 证据仪表盘
@@ -45,7 +45,7 @@ code{font-size:.92em;background:var(--panel-2);padding:1px 5px;border-radius:3px
 }
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;letter-spacing:.02em}
-.brand svg{display:block;width:34px;height:34px}
+.brand svg, .brand img{display:block;width:34px;height:34px;border-radius:8px}
 .brand small{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.14em;color:var(--ink-2)}
 .nav{display:flex;gap:20px;font-size:14px}
 .nav a{color:var(--ink-2);text-decoration:none}
@@ -196,17 +196,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="#">
-      <svg viewBox="0 0 34 34" aria-hidden="true">
-        <rect x="7" y="4" width="20" height="26" fill="#14523F" stroke="#0F1A15" stroke-width="1.2"/>
-        <circle cx="11" cy="8" r="1.8" fill="#EFF2ED"/>
-        <g fill="#C9A227">
-          <rect x="3" y="7" width="4" height="2.4"/><rect x="3" y="13" width="4" height="2.4"/>
-          <rect x="3" y="19" width="4" height="2.4"/><rect x="3" y="25" width="4" height="2.4"/>
-          <rect x="27" y="7" width="4" height="2.4"/><rect x="27" y="13" width="4" height="2.4"/>
-          <rect x="27" y="19" width="4" height="2.4"/><rect x="27" y="25" width="4" height="2.4"/>
-        </g>
-        <text x="17" y="21" text-anchor="middle" font-family="monospace" font-size="11" fill="#F4F7F1">序</text>
-      </svg>
+      <img src="assets/brand/mark.svg" alt="课谱图标">
       课谱 <small>SYLLAB</small>
     </a>
     <nav class="nav">
