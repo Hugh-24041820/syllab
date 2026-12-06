@@ -62,4 +62,5 @@
 - **02 的 CSS 画框保留**：CJK 在 Consolas/雅黑下不是 2:1，直接放 box-drawing 字符会错位；用 CSS 画框、文字逐字来自真实输出，是正确取舍。已在图上保留真实命令与输出。
 - **01 / 03 / 04 / 05 事实口径通过**：01 资料行来自真实 `RESOURCES.md`；04 只写“记录问题与原文，答疑由 agent 接手”；05 数字 8 commands / 23 tests / 73% / 0 CDN 与 README 一致。
 - **5 张全部作为初赛帖 v2 候选效果图**；顺序 01→02→03→04→05，待帖子文案定稿后接入。
+- **02 的 `0 setup` 改为 `0 cloud`**：`uv sync` 仍需一次安装，写“0 setup”会被现场问穿；`0 cloud` 指不依赖云端/数据库，符合实际。已重渲。
 - **未提交**：`docs/assets/campaign-v2/**` 与 `handoff/from-campaign-v2.md` 仍由 Hermes 统一提交。
