@@ -48,8 +48,9 @@
       }
     });
 
-    document.body.appendChild(orb);
-    document.body.appendChild(drawer);
+    const mount = document.querySelector(".notes-panel") || document.body;
+    mount.appendChild(orb);
+    mount.appendChild(drawer);
 
     // 方便截图/演示：?notes=open 时默认展开笔记面板
     if (new URLSearchParams(location.search).get("notes") === "open") {

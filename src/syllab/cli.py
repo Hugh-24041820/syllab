@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -54,6 +55,43 @@ def _record_files(workspace: Path) -> list[Path]:
     return sorted((workspace / "records").glob("*.md"))
 
 
+def _plan_lessons(workspace: Path) -> list[dict[str, object]]:
+    syllabus = workspace / "syllabus.md"
+    if not syllabus.is_file():
+        console.print(f"[red]缺少 syllabus.md：[/red]{syllabus}")
+        raise typer.Exit(2)
+
+    lessons: list[dict[str, object]] = []
+    for line in _read(syllabus).splitlines():
+        stripped = line.strip()
+        # 兼容 syllabus.md 的表格写法：| 0001 | 主题 | 前置 | 学完证据 |
+        if stripped.startswith("|"):
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            if len(cells) >= 3 and re.fullmatch(r"\d{4}", cells[0]):
+                lessons.append(
+                    {
+                        "number": cells[0],
+                        "title": cells[1],
+                        "prerequisites": re.findall(r"\d{4}", cells[2]),
+                    }
+                )
+            continue
+
+        match = re.match(r"^\s*[-*]\s*(\d{4})\s+(.+)$", line)
+        if not match:
+            continue
+        number, rest = match.group(1), match.group(2)
+        prerequisite_match = re.search(r"（\s*前置\s*[:：]\s*([^）]+)）", rest)
+        prerequisites: list[str] = []
+        if prerequisite_match:
+            title = rest[: prerequisite_match.start()].strip()
+            prerequisites = re.findall(r"\d{4}", prerequisite_match.group(1))
+        else:
+            title = rest.strip()
+        lessons.append({"number": number, "title": title, "prerequisites": prerequisites})
+    return lessons
+
+
 def _read(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
@@ -61,13 +99,49 @@ def _read(path: Path) -> str:
         return path.read_text(encoding="gb18030", errors="ignore")
 
 
+def _note_files(workspace: Path) -> list[Path]:
+    notes_dir = workspace / ".notes"
+    if not notes_dir.is_dir():
+        notes_dir = workspace / "notes"
+    return sorted(notes_dir.glob("*.jsonl")) if notes_dir.is_dir() else []
+
+
 def _count_notes(workspace: Path) -> int:
-    notes_dir = workspace / "notes"
-    total = 0
-    if notes_dir.is_dir():
-        for p in notes_dir.glob("*.jsonl"):
-            total += sum(1 for line in _read(p).splitlines() if line.strip())
-    return total
+    return sum(
+        1 for path in _note_files(workspace) for line in _read(path).splitlines() if line.strip()
+    )
+
+
+def _glossary_terms(workspace: Path, number: str) -> list[str]:
+    glossary = workspace / "reference" / "glossary.md"
+    if not glossary.is_file():
+        console.print(f"[red]缺少术语表：[/red]{glossary}")
+        raise typer.Exit(2)
+
+    terms: list[str] = []
+    first_seen_index: int | None = None
+    explanation_index: int | None = None
+    for line in _read(glossary).splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if "首次出现" in cells:
+            first_seen_index = cells.index("首次出现")
+            explanation_index = cells.index("一句话解释") if "一句话解释" in cells else None
+            continue
+        if first_seen_index is None or len(cells) <= first_seen_index:
+            continue
+        first_seen = cells[first_seen_index]
+        if not re.fullmatch(r"\d{4}", first_seen) or int(first_seen) > int(number):
+            continue
+        term = cells[1] if len(cells) > 1 else first_seen
+        explanation = (
+            cells[explanation_index]
+            if explanation_index is not None and len(cells) > explanation_index
+            else ""
+        )
+        terms.append(f"{term}：{explanation}" if explanation else term)
+    return terms
 
 
 # ---------------------------------------------------------------------------
@@ -104,27 +178,32 @@ def init(
 
 
 @app.command()
-def plan(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -> None:
+def plan(
+    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    json_output: bool = typer.Option(False, "--json", help="输出 JSON"),
+) -> None:
     """按依赖顺序列出课节。"""
     ws = _resolve_workspace(workspace)
-    syllabus = ws / "syllabus.md"
-    if not syllabus.is_file():
-        console.print("[red]缺少 syllabus.md[/red]")
+    lessons = _plan_lessons(ws)
+    if not lessons:
+        console.print("[red]syllabus.md 中没有找到课节。[/red]")
         raise typer.Exit(2)
+    if json_output:
+        console.print_json(json.dumps({"course": ws.name, "lessons": lessons}, ensure_ascii=False))
+        return
+
     table = Table(title=f"课节计划 · {ws.name}")
     table.add_column("课号", style="cyan", no_wrap=True)
     table.add_column("主题")
     table.add_column("前置", style="dim")
-    for line in _read(syllabus).splitlines():
-        m = re.match(r"^\s*[-*]\s*(\d{4})\s+(.+)$", line)
-        if not m:
-            continue
-        number, rest = m.group(1), m.group(2)
-        prereq = ""
-        if "（前置：" in rest:
-            rest, prereq = rest.split("（前置：", 1)
-            prereq = prereq.rstrip("）")
-        table.add_row(number, rest.strip(), prereq or "—")
+    for item in lessons:
+        prerequisites = item["prerequisites"]
+        assert isinstance(prerequisites, list)
+        table.add_row(
+            str(item["number"]),
+            str(item["title"]),
+            "、".join(prerequisites) if prerequisites else "—",
+        )
     console.print(table)
 
 
@@ -304,9 +383,29 @@ def lesson(
     number: str = typer.Argument(..., help="课号，例如 0003"),
     workspace: Path = typer.Argument(Path("."), help="课程工作区"),
 ) -> None:
-    """输出一课的生成提示词，交给 TRAE / Hermes 生成。"""
+    """输出一课的生成提示词，不写入任何文件。"""
+    if not re.fullmatch(r"\d{4}", number):
+        console.print("[red]课号必须是 4 位数字，例如 0002。[/red]")
+        raise typer.Exit(2)
     ws = _resolve_workspace(workspace)
+    lessons = _plan_lessons(ws)
+    selected = next((item for item in lessons if item["number"] == number), None)
+    if selected is None:
+        console.print(f"[red]syllabus.md 中找不到第 {number} 课。[/red]")
+        raise typer.Exit(2)
+    terms = _glossary_terms(ws, number)
+    prerequisites = selected["prerequisites"]
+    assert isinstance(prerequisites, list)
+    prerequisite_text = "、".join(prerequisites) if prerequisites else "无"
+    terms_text = "\n".join(f"- {term}" for term in terms) or "- 暂无本课之前的术语。"
     prompt = f"""你在课程工作区 {ws} 中生成第 {number} 课。
+
+课程信息：
+- 课号：{number}
+- 标题：{selected["title"]}
+- 前置：{prerequisite_text}
+- 术语：
+{terms_text}
 
 先读：
 - MISSION.md
@@ -314,51 +413,110 @@ def lesson(
 - reference/glossary.md
 - 已存在的 lessons/ 与 records/
 
-要求：
-1. 课号 {number}，文件名 {number}-<dash-case>.html。
+生成要求：
+1. 文件名为 {number}-<dash-case>.html，只生成本课，不修改其他课节。
 2. 开头写“前置概念”清单；只引用更低课号的内容。
-3. 公式用 HTML 的 <sup>/<sub>，不写 $...$。
-4. 至少 1 个 .quiz；引入 ../assets/notes-panel.css 和 notes-panel.js。
-5. 结尾给一个可验证的小任务。
-6. 不编造来源；引用资料写进 RESOURCES.md。
+3. 结论先行，机制讲解用自己的话，并给出一个可验证实验。
+4. 公式用 HTML 的 <sup>/<sub>，不写 $...$。
+5. 至少 3 个 .quiz，选项字数接近，正确答案位置打散。
+6. 引入 ../assets/notes-panel.css 和 ../assets/notes-panel.js。
+7. 结尾给“出错时怎么查”和可信来源；不编造来源或实验数据。
+
+验收标准：
+- 文件名以 {number}- 开头，页面包含标题、前置概念、术语、机制讲解、实验、quiz、自测与来源。
+- 没有前向引用、LaTeX 残留或缺失的笔记面板资源。
+- 学生能独立完成实验，并通过 quiz 检验理解。
 """
     console.print(Panel(prompt, title=f"课谱 · lesson {number}", border_style="cyan"))
 
 
 @app.command()
-def notes(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -> None:
-    """汇总笔记服务写入的 .notes/*.jsonl。"""
+def notes(
+    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    json_output: bool = typer.Option(False, "--json", help="输出 JSON"),
+) -> None:
+    """按课号汇总笔记服务写入的 .notes/*.jsonl。"""
     ws = _resolve_workspace(workspace)
-    notes_dir = ws / "notes"
-    files = sorted(notes_dir.glob("*.jsonl")) if notes_dir.is_dir() else []
-    if not files:
-        console.print("还没有笔记。启动笔记服务后，在课程页里标注疑问，会写入 notes/*.jsonl。")
+    files = _note_files(ws)
+    counts: dict[str, int] = {}
+    for path in files:
+        for line_number, line in enumerate(_read(path).splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                console.print(f"[red]笔记 JSON 格式错误：[/red]{path.name} 第 {line_number} 行")
+                raise typer.Exit(2) from exc
+            if not isinstance(row, dict):
+                console.print(f"[red]笔记 JSON 必须是对象：[/red]{path.name} 第 {line_number} 行")
+                raise typer.Exit(2)
+            number = next(
+                (
+                    row[key]
+                    for key in ("lesson", "lesson_id", "lesson_number", "number")
+                    if key in row
+                ),
+                None,
+            )
+            if number is None:
+                match = re.match(r"^(\d{4})", path.name)
+                number = match.group(1) if match else None
+            number = str(number)
+            if not re.fullmatch(r"\d{4}", number):
+                console.print(f"[red]无法识别笔记课号：[/red]{path.name} 第 {line_number} 行")
+                raise typer.Exit(2)
+            counts[number] = counts.get(number, 0) + 1
+
+    lessons = [{"number": number, "count": counts[number]} for number in sorted(counts)]
+    if json_output:
+        console.print_json(
+            json.dumps(
+                {"course": ws.name, "total": sum(counts.values()), "lessons": lessons},
+                ensure_ascii=False,
+            )
+        )
         return
+    if not lessons:
+        console.print("还没有笔记。在课程页里标注疑问后，会写入 .notes/*.jsonl。")
+        return
+
     table = Table(title="课谱 · 笔记")
-    table.add_column("文件")
-    table.add_column("条数", justify="right")
-    for p in files:
-        n = sum(1 for line in _read(p).splitlines() if line.strip())
-        table.add_row(p.name, str(n))
+    table.add_column("课号", style="cyan", no_wrap=True)
+    table.add_column("笔记条数", justify="right")
+    for item in lessons:
+        table.add_row(str(item["number"]), str(item["count"]))
     console.print(table)
+    console.print(f"共 {sum(counts.values())} 条笔记。")
 
 
 @app.command()
 def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -> None:
-    """生成复习清单（Markdown）。"""
+    """按“学会了 / 卡点 / 下一步”生成复习清单。"""
     ws = _resolve_workspace(workspace)
     records = _record_files(ws)
-    out = ws / "review.md"
+    sections: dict[str, list[str]] = {"学会了": [], "卡点": [], "下一步": []}
+    for path in records:
+        for line in _read(path).splitlines():
+            match = re.match(r"^\s*(?:[-*]\s*)?(学会了|卡点|下一步)\s*[:：]\s*(.+)$", line)
+            if match:
+                category, content = match.group(1), match.group(2).strip()
+                sections[category].append(f"- {content}（{path.stem}）")
+
     lines = [f"# 复习清单 · {ws.name}", ""]
     if not records:
-        lines.append("还没有学习记录。")
-    for p in records:
-        lines.append(f"## {p.stem}")
-        for ln in _read(p).splitlines():
-            if ln.strip() and not ln.startswith("#"):
-                lines.append(f"- {ln.strip()}")
+        lines.extend(["还没有学习记录。", ""])
+    for category, items in sections.items():
+        lines.append(f"## {category}")
+        lines.extend(items or ["- 暂无。"])
         lines.append("")
-    out.write_text("\n".join(lines), encoding="utf-8")
+
+    out = ws / "review.md"
+    try:
+        out.write_text("\n".join(lines), encoding="utf-8")
+    except OSError as exc:
+        console.print(f"[red]无法写入 review.md：[/red]{out}（{exc}）")
+        raise typer.Exit(2) from exc
     console.print(Panel(f"已生成：[bold]{out}[/bold]", title="课谱 · review", border_style="green"))
 
 

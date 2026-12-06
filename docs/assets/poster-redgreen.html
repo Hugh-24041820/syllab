@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 海报 B · 红绿批改</title>
+<style>
+/* ============================================================
+   海报 B · 红绿批改（左边坏课满屏红标注，右边修好全绿）
+   尺寸 1200 × 1600，供 Hermes 用 Edge headless 渲染 PNG
+   ============================================================ */
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:1600px;overflow:hidden}
+body{
+  background:#EFEDE4;
+  color:#0F1A15;
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","JetBrains Mono","Sarasa Mono SC",Consolas,"Courier New","Microsoft YaHei",monospace}
+.stage{
+  position:relative;width:1200px;height:1600px;padding:0 0 44px;
+  display:flex;flex-direction:column;
+  background:
+    linear-gradient(90deg,rgba(163,51,37,.05) 0 50%,rgba(31,107,74,.05) 50% 100%),
+    #EFEDE4;
+}
+
+/* ---------- 顶栏 ---------- */
+.band{
+  background:#14523F;color:#F4F7F1;padding:20px 68px 18px;
+  display:flex;justify-content:space-between;align-items:center;gap:24px;
+  border-bottom:4px solid #C9A227;
+}
+.band .brand{display:flex;align-items:baseline;gap:14px}
+.band .cn{font-size:44px;font-weight:800;letter-spacing:.06em}
+.band .en{font-size:16px;letter-spacing:.42em;color:#E3C05C}
+.band .meta{font-size:15px;letter-spacing:.12em;color:#C4DACB;text-align:right}
+
+/* ---------- 标题 ---------- */
+.head{padding:24px 68px 0}
+.eyebrow{font-size:15px;letter-spacing:.18em;color:#7F6015}
+h1{margin:6px 0 0;font-family:"Source Han Serif SC","Noto Serif SC","Songti SC","SimSun",serif;font-size:56px;font-weight:700;line-height:1.18;letter-spacing:.01em}
+h1 .bad{color:#A33325}
+h1 .good{color:#1F6B4A}
+.sub{margin-top:8px;font-size:21px;line-height:1.55;color:#47594E;max-width:960px}
+
+/* ---------- 两页对照 ---------- */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:18px 68px 0}
+.page{background:#fff;border:1px solid #C4CEC3;display:flex;flex-direction:column;min-height:0}
+.page-head{
+  display:flex;align-items:center;gap:10px;padding:10px 16px;
+  font-size:14px;letter-spacing:.04em;border-bottom:1px solid #C4CEC3;
+}
+.page.bad .page-head{background:#F6E7E4;border-bottom-color:#E0BDB6}
+.page.good .page-head{background:#E4EFE8;border-bottom-color:#B7D3C2}
+.page-head .fn{font-size:14px;color:#0F1A15}
+.page-head .st{margin-left:auto;font-size:13px;letter-spacing:.06em}
+.page.bad .page-head .st{color:#A33325}
+.page.good .page-head .st{color:#1F6B4A}
+.page-body{padding:14px 18px 16px;display:flex;flex-direction:column;gap:11px}
+.item{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:start}
+.badge{
+  font-size:13px;letter-spacing:.06em;text-align:center;padding:4px 0;
+  border:1px solid currentColor;border-radius:2px;
+}
+.item.bad .badge{color:#A33325;background:#FBF1EF}
+.item.good .badge{color:#1F6B4A;background:#EEF6F1}
+.src{font-size:17px;line-height:1.7;color:#0F1A15}
+.src .mono{font-size:16px}
+.src .strike{text-decoration:line-through;text-decoration-color:#A33325;text-decoration-thickness:2px;color:#8A5A54}
+.src .wavy{text-decoration:underline wavy #A33325;text-decoration-thickness:2px;text-underline-offset:4px}
+.src .fix{background:#E4EFE8;padding:1px 5px;border-bottom:2px solid #1F6B4A}
+.mark{margin-top:5px;font-size:14.5px;line-height:1.55}
+.item.bad .mark{color:#A33325}
+.item.good .mark{color:#1F6B4A}
+.missing{
+  border:1.5px dashed #A33325;background:#FBF1EF;padding:9px 12px;
+  font-size:15px;color:#A33325;
+}
+.ok-box{border:1.5px solid #1F6B4A;background:#EEF6F1;padding:9px 12px;font-size:15px;color:#1F6B4A}
+.quiz-mini{display:grid;gap:5px;margin-top:5px}
+.quiz-mini span{display:block;border:1px solid #B7D3C2;background:#fff;padding:4px 10px;font-size:13.5px;color:#0F1A15}
+.formula-mini{
+  border-left:3px solid #1F6B4A;background:#EEF6F1;padding:8px 12px;
+  font-family:"Source Han Serif SC","Noto Serif SC","Songti SC","SimSun",serif;font-size:19px;color:#0F1A15;
+}
+.formula-mini var{font-style:normal}
+.formula-mini sup,.formula-mini sub{font-size:.7em}
+
+/* ---------- 终端对照 ---------- */
+.term{margin:16px 68px 0;background:#0C1712;border:1px solid #1E2E25;padding:13px 20px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.term .t-head{font-size:12.5px;letter-spacing:.1em;color:#7E9A87;margin-bottom:6px}
+.term .row{font-size:14px;line-height:1.7;color:#DCE7DB;white-space:nowrap}
+.term .p{color:#E3C05C}
+.term .bad{color:#E08972}
+.term .good{color:#8AD3AE}
+.term .dim{color:#7E9A87}
+.term .sep{border-left:1px solid #24372C;padding-left:24px}
+
+/* ---------- 规则条 ---------- */
+.rules{margin:16px 68px 0}
+.rules-head{font-size:13px;letter-spacing:.1em;color:#47594E;margin-bottom:8px}
+.rule-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#C4CEC3;border:1px solid #C4CEC3}
+.rule{background:#fff;padding:8px 12px 10px;min-width:0}
+.rule .rid{font-size:12px;letter-spacing:.08em;color:#7F6015}
+.rule b{display:block;margin-top:1px;font-size:15.5px;line-height:1.4}
+.rule span{display:block;margin-top:2px;font-size:12px;line-height:1.45;color:#47594E}
+
+/* ---------- 页脚 ---------- */
+.bottom{margin-top:auto;padding:14px 68px 0;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.specs{display:flex;gap:34px}
+.specs div dt{font-size:12.5px;letter-spacing:.12em;color:#47594E}
+.specs div dd{margin:2px 0 0;font-size:30px;line-height:1.2;color:#0F1A15}
+.specs div dd small{font-size:14px;color:#7F6015}
+.foot{text-align:right;font-size:15px;line-height:1.7;color:#47594E}
+.foot b{display:block;font-size:22px;color:#0F1A15}
+.qr{display:flex;align-items:flex-end;gap:12px}
+.qr .box{width:132px;height:132px;background:#fff;border:1px solid #C4CEC3;padding:7px}
+.qr .box img{display:block;width:100%;height:100%}
+.qr .scan{font-size:13px;letter-spacing:.08em;color:#47594E;writing-mode:vertical-rl}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="band">
+    <div class="brand">
+      <span class="cn">课谱</span>
+      <span class="en mono">SYLLAB</span>
+    </div>
+    <div class="meta mono">青空计划 · 系统赛道<br>2026-12-06 · REV 0.2</div>
+  </div>
+
+  <div class="head">
+    <p class="eyebrow mono">CHECK · 红绿批改</p>
+    <h1>左边是<span class="bad">坏课</span>，右边是<span class="good">修好</span>。</h1>
+    <p class="sub">同一门课：左边 <span class="mono">syllab check</span> 报 4 个错误、退出码 1；改完之后右边全绿、退出码 0。规范不靠人眼把关，命令会点名。</p>
+  </div>
+
+  <div class="pair">
+    <div class="page bad">
+      <div class="page-head mono">
+        <span class="fn">lessons/0002-示例-待修.html</span>
+        <span class="st">4 个错误 · exit 1</span>
+      </div>
+      <div class="page-body">
+        <div class="item bad">
+          <span class="badge mono">R1</span>
+          <div>
+            <p class="src">质能方程写作 <span class="mono wavy">$E = mc^2$</span>，但纯 HTML 里没有公式渲染器。</p>
+            <p class="mark">✗ 公式残留：纯文件打开只会看到源码</p>
+          </div>
+        </div>
+        <div class="item bad">
+          <span class="badge mono">R2</span>
+          <div>
+            <p class="missing">整页没有引入笔记面板 —— 阅读时的疑问没地方记</p>
+            <p class="mark">✗ 缺笔记面板：应引入 notes-panel.css / notes-panel.js</p>
+          </div>
+        </div>
+        <div class="item bad">
+          <span class="badge mono">R3</span>
+          <div>
+            <p class="missing">整页没有练习块 —— 学没学会无法验证</p>
+            <p class="mark">✗ 缺检索练习：至少一个 .quiz</p>
+          </div>
+        </div>
+        <div class="item bad">
+          <span class="badge mono">R5</span>
+          <div>
+            <p class="src">这个结论的完整推导在<span class="strike">第 0005 课</span>，但你现在还没学到。</p>
+            <p class="mark">✗ 前向引用：引用了课号更大的那一课</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page good">
+      <div class="page-head mono">
+        <span class="fn">同一课 · 修好之后</span>
+        <span class="st">0 个错误 · exit 0</span>
+      </div>
+      <div class="page-body">
+        <div class="item good">
+          <span class="badge mono">R1</span>
+          <div>
+            <p class="formula-mini"><var>E</var> = <var>m</var><var>c</var><sup>2</sup></p>
+            <p class="mark">✓ 公式改用原生 &lt;var&gt; / &lt;sub&gt; / &lt;sup&gt; 加公式盒</p>
+          </div>
+        </div>
+        <div class="item good">
+          <span class="badge mono">R2</span>
+          <div>
+            <p class="ok-box mono">notes-panel.css + notes-panel.js 已引入</p>
+            <p class="mark">✓ 右下角出现「笔记」按钮，疑问当场记</p>
+          </div>
+        </div>
+        <div class="item good">
+          <span class="badge mono">R3</span>
+          <div>
+            <p class="src">自测：这一课的第一份文件应该先写什么？</p>
+            <div class="quiz-mini">
+              <span>课程目录结构</span>
+              <span>为什么学、学完的证据</span>
+              <span>所有公式的推导</span>
+            </div>
+            <p class="mark">✓ 检索练习：选项字数接近，答完即时反馈</p>
+          </div>
+        </div>
+        <div class="item good">
+          <span class="badge mono">R5</span>
+          <div>
+            <p class="src">前置：<span class="fix mono">0001 课程目标</span>　·　引用只指向更低课号</p>
+            <p class="mark">✓ 不再引用还没学到的课</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="term">
+    <div>
+      <div class="t-head mono">实测 · 修之前</div>
+      <div class="row mono"><span class="p">$</span> uv run syllab check demo-course</div>
+      <div class="row mono"><span class="bad">✗ R1 公式残留</span> <span class="dim">正文里有 $...$ LaTeX 源码</span></div>
+      <div class="row mono"><span class="bad">✗ R2 笔记面板</span> <span class="dim">缺少 notes-panel.css / js</span></div>
+      <div class="row mono"><span class="bad">✗ R3 练习</span> <span class="dim">没有 .quiz 练习块</span></div>
+      <div class="row mono"><span class="bad">✗ R5 前向引用</span> <span class="dim">引用了第 0005 课</span></div>
+      <div class="row mono dim">共 3 课：4 个错误，0 个提醒。　exit 1</div>
+    </div>
+    <div class="sep">
+      <div class="t-head mono">实测 · 修之后</div>
+      <div class="row mono"><span class="p">$</span> uv run syllab check green-course</div>
+      <div class="row mono"><span class="good">✓ 全部通过：没有发现规范问题。</span></div>
+      <div class="row mono dim">共 2 课：0 个错误，0 个提醒。　exit 0</div>
+      <div class="row mono dim">检查是确定性的：5 条报错规则 + 1 条提醒，不调用模型。</div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div class="rules-head mono">五条报错规则 + 一条提醒 · 全部确定性检查，不调用模型</div>
+    <div class="rule-grid">
+      <div class="rule"><span class="rid mono">R1</span><b>公式残留</b><span>正文里还有 LaTeX 源码，纯文件打开不渲染</span></div>
+      <div class="rule"><span class="rid mono">R2</span><b>笔记面板</b><span>没引入面板，疑问没地方记</span></div>
+      <div class="rule"><span class="rid mono">R3</span><b>练习</b><span>没有 .quiz，学没学会无法验证</span></div>
+      <div class="rule"><span class="rid mono">R4</span><b>课号</b><span>文件名不是四位课号，或跳号</span></div>
+      <div class="rule"><span class="rid mono">R5</span><b>前向引用</b><span>引用了课号更大、还没学到的课</span></div>
+      <div class="rule"><span class="rid mono">提醒</span><b>前置清单</b><span>没写前置，学生不知道先会什么</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="specs">
+      <div><dt class="mono">COMMANDS</dt><dd class="mono">8 <small>个</small></dd></div>
+      <div><dt class="mono">RULES</dt><dd class="mono">5 <small>+ 1</small></dd></div>
+      <div><dt class="mono">EXIT</dt><dd class="mono">1 → 0</dd></div>
+      <div><dt class="mono">DEPS</dt><dd class="mono">0 <small>个</small></dd></div>
+    </div>
+    <div class="qr">
+      <div class="foot">
+        <b>课谱 Syllab</b>
+        <span class="mono">hugh-24041820.github.io/syllab</span><br>
+        青空计划南昌高校 AI 黑客松 · 系统赛道
+      </div>
+      <span class="scan mono">扫码看演示站</span>
+      <span class="box"><img src="qr.png" alt="演示站二维码"></span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

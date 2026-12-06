@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0002 · 六位数码管动态扫描</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/seg7.css">
+<link rel="stylesheet" href="../assets/calc51.css">
+<link rel="stylesheet" href="../assets/notes-panel.css">
+</head>
+<body data-lesson="0002">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="../index.html">课谱 <span>/ SYLLAB</span></a>
+  <nav class="course-nav" aria-label="课程导航"><a href="0001-定时器中断与LED跑马灯.html">0001 定时器</a><a href="0002-六位数码管动态扫描.html" aria-current="page">0002 数码管</a><a href="0003-串口方式1与帧格式.html">0003 串口</a><a href="../reference/glossary.md">术语表</a></nav>
+</div></header>
+<div class="wrap">
+  <header class="lesson-head"><div>
+    <p class="eyebrow">C51 单片机 · 第 0002 课 · 人眼与扫描</p>
+    <h1>六位数码管动态扫描</h1>
+    <p class="subtitle">学完你能用 P0 送段码、P2 选位，让六位数字看起来同时亮，并能解释闪烁、鬼影和亮度不足从哪来。</p>
+  </div><div class="lesson-stamp">实验配置<b>6 位 × 1 ms</b>理论刷新 166.7 Hz · 占空比 16.7%</div></header>
+  <div class="keypoint"><strong>结论先行。</strong>任一时刻只点亮一位，六位轮流一次就是一轮。数字由<strong>段码</strong>决定，亮哪一位由<strong>位码</strong>决定；换位前先送消隐值，才能避免上一位的残影串到新位。</div>
+  <div class="layout">
+    <aside class="toc" aria-label="本课目录"><p>本课路线</p><a href="#prereq">前置概念</a><a href="#mechanism">段码与位选</a><a href="#lab">扫描实验台</a><a href="#code">可验证代码</a><a href="#quiz">三道自测</a><a href="#trouble">出错怎么查</a><a href="#source">来源</a></aside>
+    <main id="main">
+      <section id="prereq"><h2><span class="num">01</span>前置概念</h2>
+        <p>先完成第 0001 课：会用 T0 产生 10 ms 节拍，理解 <code>interrupt 1</code> 和方式 1 初值重装。本课让中断只负责计数，主程序循环扫描显示，两条时间线互不阻塞。</p>
+        <div class="grid-2"><div class="card"><h3>P0 段选</h3><p><code>P0.0～P0.7</code> 对应 <code>a b c d e f g dp</code>。P0 作通用 I/O 时内部没有上拉，输出高电平需要外接上拉电阻。</p></div><div class="card"><h3>P2 位选</h3><p><code>P2.0～P2.5</code> 接六位公共阴极。本实验台低电平选通；只选最左位的位码为 <code>0xFE</code>。</p></div></div>
+        <pre><code>sbit SEG_A = P0^0;     // 位定义：给一个引脚起名字
+sbit DIG_L = P2^0;     // 不是新寄存器，只是 P2.0 的别名
+SEG_A = 1;            // 等价于 P0 = P0 | 0x01
+DIG_L = 0;            // 等价于 P2 = P2 &amp; 0xFE</code></pre>
+      </section>
+
+      <section id="mechanism"><h2><span class="num">02</span>机制：先确定“谁亮”，再确定“亮什么”</h2>
+        <p>共阴数码管需要段端高电平、公共端低电平。若驱动器同相，端口写 1 就点亮对应段，数字 0 的段码是 <code>0x3F</code>；若驱动器反相，端口写 0 才点亮，段码变为 <code>0xC0</code>。两套表逐位取反，不能凭记忆混用。</p>
+        <div class="table-wrap"><table><caption>表 2-1　数字 0 的两套段码</caption><thead><tr><th>驱动极性</th><th>点亮电平</th><th>0 的二进制（dp g f e d c b a）</th><th>段码</th><th>消隐值</th></tr></thead><tbody>
+          <tr><td>同相 / 开漏上拉</td><td>1 = 亮</td><td><code>0011 1111</code></td><td><code>0x3F</code></td><td><code>0x00</code></td></tr>
+          <tr><td>反相</td><td>0 = 亮</td><td><code>1100 0000</code></td><td><code>0xC0</code></td><td><code>0xFF</code></td></tr>
+        </tbody></table></div>
+        <div class="figure"><svg viewBox="0 0 880 240" role="img" aria-label="六位动态扫描时序：消隐、选位、送段码、延时">
+          <defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="#087f6d"/></marker></defs>
+          <g><rect x="8" y="36" width="124" height="70" fill="#fae8d6" stroke="#b85d16"/><text class="svg-label" x="70" y="62" text-anchor="middle">① 消隐</text><text class="svg-small" x="70" y="84" text-anchor="middle">P0 = 0x00</text>
+          <rect x="156" y="36" width="124" height="70" fill="#d9eee7" stroke="#087f6d"/><text class="svg-label" x="218" y="62" text-anchor="middle">② 选位</text><text class="svg-small" x="218" y="84" text-anchor="middle">P2 = 0xFE</text>
+          <rect x="304" y="36" width="124" height="70" fill="#d9eee7" stroke="#087f6d"/><text class="svg-label" x="366" y="62" text-anchor="middle">③ 送段码</text><text class="svg-small" x="366" y="84" text-anchor="middle">P0 = 0x3F</text>
+          <rect x="452" y="36" width="124" height="70" fill="#fffdf8" stroke="#aeb9ae"/><text class="svg-label" x="514" y="62" text-anchor="middle">④ 保持</text><text class="svg-small" x="514" y="84" text-anchor="middle">约 1 ms</text>
+          <rect x="600" y="36" width="124" height="70" fill="#fae8d6" stroke="#b85d16"/><text class="svg-label" x="662" y="62" text-anchor="middle">⑤ 再消隐</text><text class="svg-small" x="662" y="84" text-anchor="middle">切到下一位</text>
+          <rect x="748" y="36" width="124" height="70" fill="#fffdf8" stroke="#aeb9ae"/><text class="svg-label" x="810" y="62" text-anchor="middle">⑥ 六位一轮</text><text class="svg-small" x="810" y="84" text-anchor="middle">约 6 ms</text></g>
+          <path class="svg-accent" marker-end="url(#arrow2)" d="M132 71 H152"/><path class="svg-accent" marker-end="url(#arrow2)" d="M280 71 H300"/><path class="svg-accent" marker-end="url(#arrow2)" d="M428 71 H448"/><path class="svg-accent" marker-end="url(#arrow2)" d="M576 71 H596"/><path class="svg-accent" marker-end="url(#arrow2)" d="M724 71 H744"/>
+          <text class="svg-mono" x="8" y="154">理论：一轮 = 6 × 1 ms = 6 ms，刷新率 = 1000 ÷ 6 ≈ 166.7 Hz</text>
+          <text class="svg-mono" x="8" y="184">每位占空比 = 1 ms ÷ 6 ms = 16.7%，与每位点亮多长时间无关</text>
+          <text class="svg-small" x="8" y="218">软件延时与查表会占额外时间，实测一轮约 6.1 ms；本课计算先按理想 1 ms/位说明原理。</text>
+        </svg><figcaption>图 2-1　消隐必须放在选位之前，否则旧段码会在新位短暂闪现。</figcaption></div>
+        <p>为什么慢扫会有“鬼影”？位切换并不是瞬时完成，旧段的电流衰减和新段的建立都需要时间。若灭与亮之间没有消隐，或者每轮太慢，人眼会把本不该亮的段看成残影。高于约 50 Hz 时视觉暂留让六位看起来稳定，但这不替代硬件消隐。</p>
+      </section>
+
+      <section id="lab"><h2><span class="num">03</span>交互实验台：看清单帧与完整画面</h2>
+        <div id="scan-lab" class="card">
+          <h3>扫描步进器</h3>
+          <div id="scan-display" class="seven-rack" aria-label="六位数码管扫描视图"></div>
+          <div class="control"><button id="scan-prev" type="button">上一位</button><button id="scan-next" type="button">下一位</button><button id="scan-all" type="button">看视觉暂留结果</button><button id="scan-auto" type="button">自动扫描</button></div>
+          <div class="readout"><span id="scan-step">当前只点亮第 1 位</span><span id="scan-p0">P0 = 0x5B</span><span id="scan-p2">P2 = 0xFE</span></div>
+          <div class="control"><label for="scan-range">每位点亮时间</label><input id="scan-range" type="range" min="0.5" max="20" step="0.5" value="1"><output id="scan-status"></output></div>
+          <p class="source">当前示例值为 123456，用来观察每一位的段码。下方计数器对应本课真正实验的 000000→000009。</p>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>000000 → 000009 计数器</h3><div class="readout"><span>屏上数值 <b id="counter-value">000000</b></span><span>10 ms 节拍 <b id="counter-tick">0</b></span></div><div class="control"><button id="counter-play" type="button" class="primary">开始计数</button><button id="counter-step" type="button">单步 +1</button><button id="counter-reset" type="button">复位</button></div><p class="source">教学慢放：浏览器每 100 ms 加 1，代表真实程序每 10 ms 加 1；到 9 后回到 0，聚焦本实验要求的最小时序。</p></div>
+        <h3>段码解码器</h3><div data-seg7="decode"></div>
+        <h3>扫描延时核算</h3><div data-calc51="scan"></div>
+        <noscript><p>无 JavaScript 时仍可阅读：1 ms/位、6 位，理论刷新率约 166.7 Hz，占空比 16.7%；A 套段码中 0 为 0x3F，消隐值为 0x00。</p></noscript>
+      </section>
+
+      <section id="code"><h2><span class="num">04</span>可验证实验：六位从 000000 计数到 000009</h2>
+        <p><strong>现象：</strong>最高五位保持 0，最低位从 0 到 9 每 10 ms 变化一次，到 9 后回到 0。<strong>判断标准：</strong>逻辑分析仪看到 P2 六根位选线轮流为低；每一轮六位各被选中一次；切换新位前 P0 先到消隐值。</p>
+        <pre><code>#include &lt;reg52.h&gt;
+#define DIGITS 6
+
+code unsigned char SegCode[10] = {
+    0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F
+};
+code unsigned char DigSel[6] = {
+    0xFE,0xFD,0xFB,0xF7,0xEF,0xDF   // 本实验台：P2.0 最左
+};
+unsigned char DispBuf[6];
+volatile unsigned int Cnt10ms = 0;
+#define SEG_BLANK 0x00               // A 套：全灭
+
+void Delay1ms(void) {
+    unsigned char i, k;
+    for (i = 0; i &lt; 6; i++)
+        for (k = 0; k &lt; 50; k++);
+}
+
+void Display(void) {
+    unsigned char i;
+    for (i = 0; i &lt; DIGITS; i++) {
+        P0 = SEG_BLANK;               // 先消隐，防止串影
+        P2 = DigSel[i];               // 再选通当前位
+        P0 = SegCode[DispBuf[i]];     // 最后送这一位的段码
+        Delay1ms();
+    }
+    P2 = 0xFF;                        // 一轮结束，全部熄灭
+}
+
+void T0_ISR(void) interrupt 1 {
+    TH0 = 0xDC; TL0 = 0x00;          // 11.0592 MHz → 10 ms
+    Cnt10ms++;
+}
+
+void main(void) {
+    unsigned char i, value;
+    TMOD = 0x01;
+    TH0 = 0xDC; TL0 = 0x00;
+    ET0 = 1; EA = 1; TR0 = 1;
+    while (1) {
+        EA = 0;
+        value = (unsigned char)(Cnt10ms % 10);  // 取稳定快照
+        EA = 1;
+        for (i = 0; i &lt; 5; i++) DispBuf[i] = 0;
+        DispBuf[5] = value;
+        Display();
+    }
+}</code></pre>
+        <div class="callout good"><p class="title">通过条件</p><p>六位都参与扫描且没有明显串位；最低位按 10 ms 节拍递增。若只测到五根位选线，检查 DigSel 表是否漏项或 P2.6/P2.7 接线是否被占用。</p></div>
+      </section>
+
+      <section id="quiz"><h2><span class="num">05</span>三道自测</h2>
+        <div class="quiz" data-explain="同相驱动下 1=亮，0 需要 a b c d e f 六段为 1，因此是 0011 1111B=0x3F；0xC0 属于反相驱动。">
+          <fieldset><legend>1. 同相驱动、1=亮时，共阴数码管显示 0 的段码是？</legend><div class="options"><button type="button" data-correct="false">A. 0xC0</button><button type="button" data-correct="true">B. 0x3F</button><button type="button" data-correct="false">C. 0xFF</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="一轮 6×1=6 ms，1000÷6≈166.7 Hz；每位占空比 1÷6≈16.7%。">
+          <fieldset><legend>2. 六位、每位 1 ms，理论刷新率与每位占空比约为？</legend><div class="options"><button type="button" data-correct="false">A. 16.7 Hz，83.3%</button><button type="button" data-correct="false">B. 166.7 Hz，83.3%</button><button type="button" data-correct="true">C. 166.7 Hz，16.7%</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="消隐值写错会让换位时短暂全亮，表现为闪“8.”或串影。">
+          <fieldset><legend>3. A 套段码中把消隐值误写成 0xFF，换位时最可能看到？</legend><div class="options"><button type="button" data-correct="true">A. 闪一下“8.”或明显鬼影</button><button type="button" data-correct="false">B. 六位始终完全熄灭</button><button type="button" data-correct="false">C. 数字自动变成共阳极</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="trouble"><h2><span class="num">06</span>出错时怎么查</h2><div class="table-wrap"><table><thead><tr><th>现象</th><th>优先根因</th><th>修法</th></tr></thead><tbody>
+        <tr><td>数字笔画像取反</td><td>段码极性与驱动器不匹配</td><td>先显示 0x3F 和 0xC0 各一次，按结果选表</td></tr>
+        <tr><td>亮的是另一位</td><td>P2 接线顺序与 DigSel 表不一致</td><td>单步只选通一个位，确认最左/最右后调表</td></tr>
+        <tr><td>换位时闪“8.”</td><td>消隐值错误或顺序颠倒</td><td>先消隐、再选位、后送段码</td></tr>
+        <tr><td>整体闪烁</td><td>每轮超过约 20 ms，刷新率低于 50 Hz</td><td>缩短每位时间，检查 Display 中是否误加了长延时</td></tr>
+        <tr><td>稳定但偏暗</td><td>占空比只有 1/6，或限流过大</td><td>不能靠加长每位时间增亮；检查段限流与驱动能力</td></tr>
+      </tbody></table></div></section>
+
+      <section id="source"><h2><span class="num">07</span>来源与术语</h2><div class="source"><p><strong>知识来源：</strong>课程课件第 6 章 p126–127、第 7 章 p49/p57；教材 8.2.1–8.2.3。<strong>代码来源：</strong>实验代码 `lab-02-seg6/main.c` 改写，保留 10 ms T0、消隐、选位、送码、1 ms 扫描顺序；原文件为 GBK，此处转为 UTF-8。<strong>组件来源：</strong>`D:\文档\单片机学习\03-教学\assets\seg7.js`、`seg7.css`、`calc51.js`、`calc51.css`。</p><p>先查 <a href="../reference/glossary.md#段码">段码</a>、<a href="../reference/glossary.md#位码">位码</a>、<a href="../reference/glossary.md#消隐">消隐</a>、<a href="../reference/glossary.md#动态扫描">动态扫描</a>、<a href="../reference/glossary.md#占空比">占空比</a>。</p></div></section>
+      <section class="next"><h2>下一步</h2><p>记录一次真实实验：当前台位码顺序是什么、消隐值是多少、一轮实测多久。下一课把 T0 的节拍概念转成串口波特率，但那里改用 T1 方式 2 自动重装。</p></section>
+      <div class="notes-panel" id="notes-panel" aria-label="课程笔记挂载区"></div>
+    </main>
+  </div>
+  <footer class="footer">课谱 · C51 真实课程样例 · 本页可离线打开，无外部 CDN 与字体依赖。</footer>
+</div>
+<script src="../assets/seg7.js" defer></script>
+<script src="../assets/calc51.js" defer></script>
+<script src="../assets/lesson.js" defer></script>
+<script src="../assets/notes-panel.js" defer></script>
+</body>
+</html>

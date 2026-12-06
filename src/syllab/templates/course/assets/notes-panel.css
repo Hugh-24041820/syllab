@@ -1,59 +1,92 @@
+/* 课谱笔记面板（v2 模板样式）
+   色板与 lesson.css 对齐：阻焊绿 / 沉金 / 冷灰纸。
+   类名由 notes-panel.js 生成：.notes-orb / .notes-drawer / .open */
 :root {
-  --note-ink: #1f2a3a;
-  --note-paper: #ffffff;
-  --note-accent: #3b6ea5;
-  --note-border: #d8e0ea;
+  --note-ink: #0F1A15;
+  --note-ink-2: #47594E;
+  --note-paper: #EFF2ED;
+  --note-panel: #E4E9E2;
+  --note-accent: #14523F;
+  --note-gold: #C9A227;
+  --note-border: #8CA092;
+  --note-line: #C4CEC3;
 }
+[hidden] { display: none !important; }
 .notes-orb {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
-  width: 46px;
+  right: 20px;
+  bottom: 20px;
+  min-width: 46px;
   height: 46px;
-  border-radius: 50%;
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid var(--note-border);
-  background: var(--note-paper);
-  color: var(--note-accent);
-  font: 13px/1 "Microsoft YaHei", sans-serif;
+  background: var(--note-accent);
+  color: #F4F7F1;
+  font: 600 13px/1 "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: .06em;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(20, 40, 80, .12);
+  box-shadow: 0 6px 18px rgba(15, 26, 21, .18);
   z-index: 9999;
+}
+.notes-orb:hover { background: #0F3E2F; }
+.notes-orb:focus-visible,
+.notes-drawer button:focus-visible,
+.notes-drawer textarea:focus-visible {
+  outline: 2px solid var(--note-gold);
+  outline-offset: 2px;
 }
 .notes-drawer {
   position: fixed;
-  right: 22px;
-  bottom: 80px;
-  width: min(360px, calc(100vw - 44px));
+  right: 20px;
+  bottom: 76px;
+  width: min(360px, calc(100vw - 40px));
   background: var(--note-paper);
   color: var(--note-ink);
   border: 1px solid var(--note-border);
-  border-radius: 14px;
-  padding: 16px;
-  box-shadow: 0 18px 50px rgba(20, 40, 80, .18);
+  border-top: 3px solid var(--note-accent);
+  border-radius: 4px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 18px 50px rgba(15, 26, 21, .2);
   display: none;
   z-index: 9999;
 }
 .notes-drawer.open { display: block; }
-.notes-drawer h3 { margin: 0 0 8px; font-size: 15px; }
+.notes-drawer h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
 .notes-drawer textarea {
   width: 100%;
-  min-height: 84px;
+  min-height: 88px;
   box-sizing: border-box;
   border: 1px solid var(--note-border);
-  border-radius: 8px;
-  padding: 8px;
-  background: #f5f8fb;
+  border-radius: 3px;
+  padding: 8px 10px;
+  background: #fff;
   color: var(--note-ink);
-  font: 13px/1.5 "Microsoft YaHei", sans-serif;
+  font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
   resize: vertical;
 }
-.notes-drawer .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.notes-drawer .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .notes-drawer button {
   border: 1px solid var(--note-border);
   background: var(--note-paper);
   color: var(--note-ink);
-  border-radius: 8px;
-  padding: 6px 12px;
+  border-radius: 3px;
+  padding: 6px 14px;
+  font-size: 13px;
   cursor: pointer;
 }
-.notes-drawer button.primary { background: var(--note-accent); border-color: var(--note-accent); color: #fff; }
+.notes-drawer button:hover { background: var(--note-panel); }
+.notes-drawer button.primary {
+  background: var(--note-accent);
+  border-color: var(--note-accent);
+  color: #F4F7F1;
+}
+.notes-drawer button.primary:hover { background: #0F3E2F; }
+@media print {
+  .notes-orb, .notes-drawer { display: none !important; }
+}

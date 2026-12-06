@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0003 · 串口方式 1 与帧格式</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/notes-panel.css">
+</head>
+<body data-lesson="0003">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="../index.html">课谱 <span>/ SYLLAB</span></a>
+  <nav class="course-nav" aria-label="课程导航"><a href="0001-定时器中断与LED跑马灯.html">0001 定时器</a><a href="0002-六位数码管动态扫描.html">0002 数码管</a><a href="0003-串口方式1与帧格式.html" aria-current="page">0003 串口</a><a href="../reference/glossary.md">术语表</a></nav>
+</div></header>
+<div class="wrap">
+  <header class="lesson-head"><div>
+    <p class="eyebrow">C51 单片机 · 第 0003 课 · 串行通信</p>
+    <h1>串口方式 1 与帧格式</h1>
+    <p class="subtitle">学完你能配置 9600 bit/s 异步串口，说明一帧 10 位的发送顺序，并用 T1 方式 2 生成波特率。</p>
+  </div><div class="lesson-stamp">实验配置<b>9600 bit/s</b>11.0592 MHz · T1 方式 2 · TH1=0xFD</div></header>
+  <div class="keypoint"><strong>结论先行。</strong>方式 1 的一帧是“1 位起始 + 8 位数据 + 1 位停止”，数据按低位先行发送。<code>SCON=0x50</code> 同时选定方式 1 并打开接收；波特率不是 SCON 决定，而由 T1 的溢出速率决定。</div>
+  <div class="layout">
+    <aside class="toc" aria-label="本课目录"><p>本课路线</p><a href="#prereq">前置概念</a><a href="#mechanism">寄存器与帧</a><a href="#lab">UART 实验台</a><a href="#code">可验证代码</a><a href="#quiz">三道自测</a><a href="#trouble">出错怎么查</a><a href="#source">来源</a></aside>
+    <main id="main">
+      <section id="prereq"><h2><span class="num">01</span>前置概念</h2><p>先完成第 0001 课：理解定时器初值、机器周期与溢出。串口本课使用 <strong>T1</strong> 而不是 T0；T1 方式 2 是 8 位自动重装，因此不需要在每次溢出后写 TH1。</p><div class="callout"><p class="title">别把两个概念混在一起</p><p>“方式 1”可能指 T0/T1 的 16 位定时方式，也可能指串口 UART 工作方式。本课标题里的方式 1 属于串口；波特率发生器里的 T1 使用方式 2。</p></div></section>
+
+      <section id="mechanism"><h2><span class="num">02</span>机制：一帧怎样在线上表示一个字节</h2>
+        <p>空闲时 TXD 保持高电平。发送开始先拉低 1 位，接收器用这个下降沿同步；随后发送 8 位数据，D0 最先走；最后拉高 1 位停止。方式 1 没有校验位，所以一帧恰好 10 位。</p>
+        <div class="figure"><svg viewBox="0 0 880 220" role="img" aria-label="字符 A 的 UART 帧：起始 0，数据 01000001，停止 1">
+          <line x1="20" y1="90" x2="860" y2="90" class="svg-line"/>
+          <g fill="#fae8d6" stroke="#b85d16"><rect x="20" y="42" width="70" height="96"/></g>
+          <g fill="#d9eee7" stroke="#087f6d"><rect x="94" y="42" width="70" height="96"/><rect x="168" y="42" width="70" height="96"/><rect x="242" y="42" width="70" height="96"/><rect x="316" y="42" width="70" height="96"/><rect x="390" y="42" width="70" height="96"/><rect x="464" y="42" width="70" height="96"/><rect x="538" y="42" width="70" height="96"/><rect x="612" y="42" width="70" height="96"/></g>
+          <g fill="#fae8d6" stroke="#b85d16"><rect x="686" y="42" width="70" height="96"/></g>
+          <path d="M20 90 H90 V70 H164 V90 H238 V70 H312 V90 H386 V70 H460 V90 H534 V70 H608 V90 H682 V70 H756" class="svg-accent"/>
+          <text class="svg-mono" x="55" y="31" text-anchor="middle">起始</text><text class="svg-mono" x="721" y="31" text-anchor="middle">停止</text>
+          <text class="svg-mono" x="129" y="126" text-anchor="middle">D0</text><text class="svg-mono" x="203" y="126" text-anchor="middle">D1</text><text class="svg-mono" x="277" y="126" text-anchor="middle">D2</text><text class="svg-mono" x="351" y="126" text-anchor="middle">D3</text><text class="svg-mono" x="425" y="126" text-anchor="middle">D4</text><text class="svg-mono" x="499" y="126" text-anchor="middle">D5</text><text class="svg-mono" x="573" y="126" text-anchor="middle">D6</text><text class="svg-mono" x="647" y="126" text-anchor="middle">D7</text>
+          <text class="svg-mono" x="129" y="158" text-anchor="middle">1</text><text class="svg-mono" x="203" y="158" text-anchor="middle">0</text><text class="svg-mono" x="277" y="158" text-anchor="middle">0</text><text class="svg-mono" x="351" y="158" text-anchor="middle">0</text><text class="svg-mono" x="425" y="158" text-anchor="middle">0</text><text class="svg-mono" x="499" y="158" text-anchor="middle">0</text><text class="svg-mono" x="573" y="158" text-anchor="middle">1</text><text class="svg-mono" x="647" y="158" text-anchor="middle">0</text>
+          <text class="svg-small" x="20" y="200">字符 A = 0x41 = 0100 0001B；线上按 D0→D7 发送，所以数据位顺序为 1 0 0 0 0 0 1 0。</text>
+        </svg><figcaption>图 3-1　UART 异步帧：起始位让接收器对齐，数据位低位先行，停止位拉回空闲高电平。</figcaption></div>
+        <div class="table-wrap"><table><caption>表 3-1　本课用到的串口与定时器位</caption><thead><tr><th>名称</th><th>所属</th><th>本课作用</th><th>关键点</th></tr></thead><tbody>
+          <tr><td>SM0 / SM1</td><td>SCON</td><td>选串口方式</td><td>00/01/10/11 对应方式 0/1/2/3</td></tr>
+          <tr><td>REN</td><td>SCON</td><td>允许串口接收</td><td><code>0x50</code> 含 REN=1；<code>0x40</code> 只有方式 1</td></tr>
+          <tr><td>SBUF</td><td>串口</td><td>收发数据缓冲</td><td>发送写 SBUF，接收读 SBUF</td></tr>
+          <tr><td>TI / RI</td><td>SCON</td><td>发送/接收完成标志</td><td>硬件置 1，软件清零</td></tr>
+          <tr><td>TMOD 高四位</td><td>T1</td><td>选波特率发生器方式</td><td><code>0x20</code>：T1 方式 2，8 位自动重装</td></tr>
+          <tr><td>TH1 / TL1</td><td>T1</td><td>设置溢出周期</td><td>方式 2 初始化时都写 0xFD</td></tr>
+          <tr><td>TR1</td><td>TCON</td><td>启动 T1</td><td>不开 TR1 就没有波特率时钟</td></tr>
+        </tbody></table></div>
+        <h3>0xFD 从哪里来</h3>
+        <p>当 PCON 的 SMOD=0 时，T1 方式 2 的波特率为：</p>
+        <div class="readout"><span>波特率 = 晶振频率 ÷ [32 × 12 × (256 − TH1)]</span></div>
+        <p>代入 11.0592 MHz 与 9600：分母需要 <code>11059200 ÷ 9600 = 1152</code>，所以 <code>32 × 12 × (256 − TH1) = 1152</code>，得到 <code>256 − TH1 = 3</code>，即 <code>TH1 = 253 = 0xFD</code>。每一位持续 <code>1 ÷ 9600 ≈ 104.17 μs</code>。</p>
+        <div class="callout"><p class="title">为什么常见晶振是 11.0592 MHz？</p><p>它能被 9600 所需的因子整除，得到整数重装值。换成 12 MHz 后，9600 所需重装值不是整数；最近可用 TH1=0xFD，实际波特率约 10416.7 bit/s，误差约 +8.51%。双方容差足够时可能通信，但不能默认稳定。</p></div>
+      </section>
+
+      <section id="lab"><h2><span class="num">03</span>交互实验台：位时序与波特率误差</h2>
+        <div id="uart-lab" class="card">
+          <h3>发送一个字节</h3>
+          <div class="control"><label for="uart-data">字符</label><input id="uart-data" type="text" value="A" maxlength="1" aria-label="要发送的一个字符"><button id="uart-send" type="button" class="primary">发送并接收</button></div>
+          <div id="uart-frame" class="uart-frame" aria-label="UART 位时序条"></div>
+          <div class="readout"><span>目标波特率 <b id="baud-output">9,600 bit/s</b></span><span>TH1 <b id="th1-value">0xFD</b></span><span>实际 <b id="actual-baud">9600.0 bit/s</b></span><span>位宽 <b id="bit-time">104.17 μs</b></span></div>
+          <div class="control"><label for="baud-range">目标波特率</label><input id="baud-range" type="range" min="4800" max="28800" step="100" value="9600"></div>
+          <div class="table-wrap"><table><caption>表 3-2　同一目标波特率在两种晶振下的最近取值</caption><thead><tr><th>晶振</th><th>最近 TH1</th><th>实际波特率</th><th>相对误差</th></tr></thead><tbody>
+            <tr><td>11.0592 MHz</td><td id="compare-11-th1">0xFD</td><td id="compare-11-actual">9600.0 bit/s</td><td id="error-11">0.00%</td></tr>
+            <tr><td>12 MHz</td><td id="compare-12-th1">0xFD</td><td id="compare-12-actual">10416.7 bit/s</td><td id="error-12">+8.51%（TH1=0xFD）</td></tr>
+          </tbody></table></div>
+          <p id="uart-log" class="uart-log" aria-live="polite">点击“发送并接收”，观察起始位、8 个数据位和停止位依次激活。</p>
+          <p class="source">浏览器动画被刻意放慢，方便逐位观察；真实 9600 bit/s 下每位只有约 104 μs。</p>
+        </div>
+        <noscript><p>无 JavaScript 时仍可阅读：SCON=0x50，T1 方式 2，TH1=0xFD，11.0592 MHz 对应 9600 bit/s；一帧为起始 0 + 数据 D0～D7 + 停止 1。</p></noscript>
+      </section>
+
+      <section id="code"><h2><span class="num">04</span>可验证实验：9600 bit/s 收发并回显</h2>
+        <p><strong>现象：</strong>上电后串口助手收到 <code>C51 UART OK</code>；助手发送一个字符，单片机原样回显。<strong>判断标准：</strong>双方均设为 9600、8 数据位、无校验、1 停止位；TXD 空闲为高，起始位为低，每位约 104 μs。</p>
+        <pre><code>#include &lt;reg52.h&gt;
+
+void UART_Init(void)
+{
+    TMOD = 0x20;                  // T1 方式 2：8 位自动重装
+    TH1 = 0xFD; TL1 = 0xFD;       // 11.0592 MHz → 9600 bit/s
+    PCON &amp;= 0x7F;                // SMOD=0，不倍频
+    SCON = 0x50;                  // 方式 1，REN=1
+    EA = 1; ES = 1;              // 开总中断与串口中断
+    TR1 = 1;                      // 启动波特率发生器
+}
+
+void UART_SendChar(unsigned char c)
+{
+    SBUF = c;                     // 写入发送缓冲
+    while (!TI) { }              // 等硬件置 TI
+    TI = 0;                       // 软件清零，准备下一字节
+}
+
+void UART_SendString(char *s)
+{
+    while (*s) UART_SendChar(*s++);
+}
+
+void UART_ISR(void) interrupt 4
+{
+    if (RI) {
+        RI = 0;                   // 接收完成，必须软件清零
+        UART_SendChar(SBUF);      // 原样回显
+    }
+    if (TI) TI = 0;               // 发送完成标志清零
+}
+
+void main(void)
+{
+    UART_Init();
+    UART_SendString("C51 UART OK\r\n");
+    while (1) { }                // 收发工作由中断完成
+}</code></pre>
+        <div class="callout good"><p class="title">通过条件</p><p>回显字符与发送一致，没有固定规律的错码。若显示乱码且帧边界稳定，优先核对双方波特率；若完全收不到，先查 REN、TXD/RXD 交叉连接和 TR1。</p></div>
+      </section>
+
+      <section id="quiz"><h2><span class="num">05</span>三道自测</h2>
+        <div class="quiz" data-explain="0x40 只把 SM1 置 1，REN 仍为 0；没有接收允许，收到数据也不会进入接收流程。">
+          <fieldset><legend>1. 把 SCON 从 0x50 改成 0x40，发送仍可能正常，但接收不到，原因是？</legend><div class="options"><button type="button" data-correct="false">A. 方式 1 被改成了方式 0</button><button type="button" data-correct="true">B. REN=0，接收没有打开</button><button type="button" data-correct="false">C. 停止位被设置成了 2 位</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="11.0592 MHz、9600、SMOD=0 时，256−TH1=3，所以 TH1=253=0xFD。">
+          <fieldset><legend>2. 11.0592 MHz、T1 方式 2、SMOD=0，要得到 9600 bit/s，TH1 应取？</legend><div class="options"><button type="button" data-correct="false">A. 0xF3</button><button type="button" data-correct="false">B. 0xFA</button><button type="button" data-correct="true">C. 0xFD</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="RI 由硬件置位、软件清零；不清零会让接收完成标志一直为 1，后续帧无法被正常识别。">
+          <fieldset><legend>3. 接收中断里读取 SBUF 后忘记清 RI，下一次接收最可能出现？</legend><div class="options"><button type="button" data-correct="false">A. 波特率自动翻倍</button><button type="button" data-correct="true">B. RI 一直为 1，后续接收异常</button><button type="button" data-correct="false">C. 自动切换为方式 2</button></div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="trouble"><h2><span class="num">06</span>出错时怎么查</h2><div class="table-wrap"><table><thead><tr><th>现象</th><th>优先根因</th><th>修法</th></tr></thead><tbody>
+        <tr><td>完全收不到</td><td>REN=0、TXD/RXD 未交叉、TR1=0</td><td>先核对 SCON 的 REN 位和 T1 启动位</td></tr>
+        <tr><td>乱码但帧间隔可辨</td><td>双方波特率不一致</td><td>核对晶振、TH1、SMOD 与串口助手设置</td></tr>
+        <tr><td>首个字符正常，后续丢失</td><td>TI / RI 未软件清零</td><td>在中断或等待循环中及时清零标志</td></tr>
+        <tr><td>12 MHz 下通信不稳</td><td>9600 对应重装值非整数</td><td>使用 11.0592 MHz，或选可整除的波特率并重算</td></tr>
+        <tr><td>示波器看到起始位很高</td><td>接线或 TXD 极性判断错误</td><td>先确认空闲高、起始低的异步格式再查代码</td></tr>
+      </tbody></table></div></section>
+
+      <section id="source"><h2><span class="num">07</span>来源与术语</h2><div class="source"><p><strong>知识来源：</strong>教材 7.2.3（串口方式）、7.3.1–7.3.2（波特率与中断）；课程课件第 9 章 p2/p11/p12/p34。<strong>代码来源：</strong>依据上述机制与标准 51 寄存器定义编写，用于本课程的可复现实验。</p><p>先查 <a href="../reference/glossary.md#uart">UART</a>、<a href="../reference/glossary.md#帧格式">帧格式</a>、<a href="../reference/glossary.md#波特率">波特率</a>、<a href="../reference/glossary.md#t1方式2">T1 方式 2</a>、<a href="../reference/glossary.md#ti-ri">TI / RI</a>。</p></div></section>
+      <section class="next"><h2>下一步</h2><p>把三次实验的晶振、初值、实际现象和排错过程写入 <code>records/</code>。复习时先不看代码，口述“为什么 SCON=0x50、为什么 TH1=0xFD、为什么 RI 要清零”。</p></section>
+      <div class="notes-panel" id="notes-panel" aria-label="课程笔记挂载区"></div>
+    </main>
+  </div>
+  <footer class="footer">课谱 · C51 真实课程样例 · 本页可离线打开，无外部 CDN 与字体依赖。</footer>
+</div>
+<script src="../assets/lesson.js" defer></script>
+<script src="../assets/notes-panel.js" defer></script>
+</body>
+</html>

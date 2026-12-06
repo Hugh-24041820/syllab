@@ -3,183 +3,458 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>课谱 Syllab · 一条命令开一门课</title>
-<meta name="description" content="课谱是给用 AI 学工科课程的大学生做的课程学习工作流引擎：CLI 管状态，AI 管内容，HTML 管呈现。">
+<title>课谱 Syllab · 把 AI 讲的一门课变成能检查的学习工程</title>
+<meta name="description" content="课谱是给用 AI 学工科课程的大学生做的课程学习工作流引擎：CLI 管状态，AI 管内容，HTML 管呈现。教学规范写成命令，错了会报错。">
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #070b15;
-    --panel: #0d1529;
-    --panel2: #141b32;
-    --line: #223052;
-    --text: #eaf2ff;
-    --muted: #8fa2c4;
-    --cyan: #6ee7ff;
-    --blue: #4f7cff;
-    --red: #ff7b8a;
-    --green: #5ee6a8;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-    line-height: 1.7;
-  }
-  a { color: var(--cyan); text-decoration: none; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-  header {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(7,11,21,.82); backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(34,48,82,.7);
-  }
-  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; color: var(--text); }
-  .mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(145deg, var(--cyan), var(--blue)); color: #07101f; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-  .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
-  .nav-links a { color: var(--muted); }
-  .nav-links a:hover { color: var(--text); }
-  .hero { padding: 88px 0 56px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
-  .kicker { color: var(--cyan); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
-  h1 { font-size: 64px; line-height: 1.08; margin: 16px 0 18px; letter-spacing: .02em; }
-  h1 span { color: var(--cyan); }
-  .lead { color: var(--muted); font-size: 19px; max-width: 560px; }
-  .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); font-size: 14px; }
-  .btn.primary { background: var(--cyan); color: #06101d; border-color: var(--cyan); font-weight: 700; }
-  .btn:hover { border-color: var(--cyan); }
-  .hero-shot { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); background: var(--panel); }
-  .hero-shot img { width: 100%; display: block; }
-  section { padding: 56px 0; border-top: 1px solid rgba(34,48,82,.55); }
-  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 26px; }
-  h2 { font-size: 32px; margin: 0; }
-  .section-head p { margin: 0; color: var(--muted); max-width: 520px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 22px; }
-  .card h3 { margin: 0 0 8px; font-size: 18px; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; }
-  .cmd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .cmd { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 16px 18px; }
-  .cmd code { color: var(--cyan); font-size: 15px; }
-  .cmd p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
-  .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 26px; align-items: center; }
-  .shot { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); }
-  .shot img { width: 100%; display: block; }
-  .rules { list-style: none; padding: 0; margin: 0; }
-  .rules li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(34,48,82,.6); color: var(--muted); font-size: 15px; }
-  .rules li b { color: var(--text); min-width: 108px; }
-  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .status .card b { color: var(--green); }
-  .footer { padding: 38px 0 56px; color: var(--muted); font-size: 14px; border-top: 1px solid rgba(34,48,82,.55); }
-  .footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-  @media (max-width: 900px) {
-    .hero, .split { grid-template-columns: 1fr; }
-    h1 { font-size: 46px; }
-    .grid3, .cmd-grid, .status { grid-template-columns: 1fr; }
-    .nav-links { display: none; }
-  }
+/* ============================================================
+   课谱落地页 v2 — 元件丝印 × 证据仪表盘
+   色：阻焊绿 / 沉金 / 冷灰纸；只用本地字体，不引 CDN
+   ============================================================ */
+:root{
+  --paper:#EFF2ED; --panel:#E4E9E2; --panel-2:#D7DFD6;
+  --ink:#0F1A15; --ink-2:#47594E;
+  --line:#C4CEC3; --line-strong:#8CA092;
+  --seal:#14523F; --seal-deep:#0F3E2F; --on-seal:#F4F7F1;
+  --mark:#7F6015; --gold:#C9A227;
+  --warn:#A33325; --ok:#1F6B4A;
+  --code-bg:#0C1712; --code-ink:#DCE7DB; --code-dim:#7E9A87; --code-key:#E3C05C;
+  --sans:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","STZhongsong","SimSun",Georgia,serif;
+  --mono:"Cascadia Mono","JetBrains Mono","Sarasa Mono SC",Consolas,"Courier New",monospace;
+  --w:min(1180px,calc(100% - 40px));
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,figure,dl,dd{margin:0}
+ul,ol{padding-left:1.2em}
+a{color:var(--seal);text-underline-offset:3px}
+code,.mono{font-family:var(--mono)}
+code{font-size:.92em;background:var(--panel-2);padding:1px 5px;border-radius:3px}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+::selection{background:var(--gold);color:#101A15}
+.wrap{width:var(--w);margin-inline:auto}
+.skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--ink);color:var(--paper);padding:10px 16px}
+.skip:focus{left:12px;top:12px}
+
+/* ---------- 顶栏 ---------- */
+.top{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line-strong)}
+@supports (backdrop-filter:blur(8px)){
+  .top{background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px)}
+}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;letter-spacing:.02em}
+.brand svg{display:block;width:34px;height:34px}
+.brand small{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.14em;color:var(--ink-2)}
+.nav{display:flex;gap:20px;font-size:14px}
+.nav a{color:var(--ink-2);text-decoration:none}
+.nav a:hover{color:var(--ink)}
+
+/* ---------- 首屏 ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:44px;align-items:center;padding:52px 0 44px}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;color:var(--mark);text-transform:uppercase}
+h1{margin:10px 0 14px;font-family:var(--serif);font-weight:700;font-size:clamp(32px,4.6vw,54px);line-height:1.16;letter-spacing:.01em}
+h1 em{font-style:normal;border-bottom:3px solid var(--gold)}
+.lead{max-width:54ch;color:var(--ink-2);font-size:16.5px}
+.lead b{color:var(--ink);font-weight:600}
+.cmd{margin-top:22px;background:var(--code-bg);border-left:3px solid var(--gold);padding:14px 16px;overflow-x:auto}
+.cmd .line{font-family:var(--mono);font-size:15px;color:var(--code-ink);white-space:nowrap}
+.cmd .p{color:var(--code-key)}
+.cmd .note{margin-top:8px;font-size:13px;line-height:1.6;color:var(--code-dim)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line-strong);border-radius:3px;background:var(--paper);color:var(--ink);font-size:14px;text-decoration:none}
+.btn:hover{background:var(--panel-2);border-color:var(--seal)}
+.btn.primary{background:var(--seal);border-color:var(--seal);color:var(--on-seal);font-weight:600}
+.btn.primary:hover{background:var(--seal-deep)}
+
+.shot{position:relative;border:1px solid var(--line-strong);background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:9px 12px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink-2)}
+.shot figcaption b{color:var(--ink);font-weight:600}
+.todo{
+  position:absolute;top:10px;right:10px;z-index:2;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+  padding:3px 8px;background:var(--gold);color:#1A1508;
+}
+
+/* ---------- 区块 ---------- */
+section{padding:46px 0;border-top:1px solid var(--line)}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 28px;margin-bottom:24px}
+.sec-head .no{display:block;margin-bottom:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--mark)}
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(23px,3vw,31px);line-height:1.28}
+.sec-head p{max-width:52ch;color:var(--ink-2);font-size:15px}
+
+/* ---------- 证据仪表盘 ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line-strong)}
+.stat{padding:14px 16px 12px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-2)}
+.stat dd{margin-top:4px;font-family:var(--mono);font-size:26px;line-height:1.2;color:var(--ink)}
+.stat dd small{font-size:12px;color:var(--ink-2)}
+.stat p{margin-top:4px;font-size:13px;line-height:1.55;color:var(--ink-2)}
+
+.regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.reg{border:1px solid var(--line-strong);background:var(--paper);min-width:0}
+.reg-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.reg-head .rn{font-size:15px;font-weight:700}
+.reg-head .ra{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+.reg-head .ra.bad{color:var(--warn)}
+.reg-head .ra.good{color:var(--ok)}
+.bitnum,.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+.bitnum{padding:8px 10px 0;font-family:var(--mono);font-size:10px;color:var(--ink-2);text-align:center}
+.cells{margin:0 10px 10px;background:var(--line-strong);border:1px solid var(--line-strong)}
+.cell{background:var(--paper);padding:8px 2px 7px;text-align:center;font-size:12.5px;line-height:1.4;min-width:0}
+.cell.bad{background:rgba(163,51,37,.1);color:var(--warn)}
+.cell.good{background:rgba(31,107,74,.12);color:var(--ok)}
+.reg-note{padding:0 12px 10px;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+
+.term{margin-top:22px;background:var(--code-bg);border:1px solid #1E2E25;padding:14px 16px;overflow-x:auto}
+.term .t-head{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--code-dim);margin-bottom:8px}
+.term .row{font-family:var(--mono);font-size:13px;line-height:1.75;color:var(--code-ink);white-space:nowrap}
+.term .p{color:var(--code-key)}
+.term .bad{color:#E08972}
+.term .good{color:#8AD3AE}
+.term .dim{color:var(--code-dim)}
+
+/* ---------- 规则表 ---------- */
+.tablewrap{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:1px solid var(--line-strong)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+thead th{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.06em;text-align:left;background:var(--panel);padding:8px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+td.id{font-family:var(--mono);font-size:12.5px;color:var(--mark);white-space:nowrap}
+td.lv{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+td.lv.err{color:var(--warn)}
+td.lv.warn{color:var(--mark)}
+
+/* ---------- 路线 ---------- */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line-strong);border:1px solid var(--line-strong)}
+.step{background:var(--paper);padding:12px 14px 14px;min-width:0}
+.step .pin{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-2)}
+.step .pin i{display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;border:1px solid var(--line-strong);font-style:normal;color:var(--mark)}
+.step code{display:inline-block;margin-top:8px;background:none;padding:0;font-size:15px;color:var(--seal);font-weight:700}
+.step p{margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+
+/* ---------- 截图 ---------- */
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+
+/* ---------- 现状 ---------- */
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.now .box{border:1px solid var(--line);background:var(--panel);padding:16px 18px}
+.now h3{margin:0 0 8px;font-size:15px;font-weight:700}
+.now h3 .tag{font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:.08em;margin-left:8px;color:var(--ink-2)}
+.now ul{padding-left:1.1em;font-size:14px;line-height:1.7;color:var(--ink-2)}
+.now li{margin:3px 0}
+.now li b{color:var(--ink);font-weight:600}
+
+footer{margin-top:8px;padding:22px 0 44px;border-top:2px solid var(--ink);font-size:13px;line-height:1.7;color:var(--ink-2)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}
+footer .mono{font-size:11px;letter-spacing:.06em}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:28px;padding-top:34px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{border-left:0;padding-left:0;border-top:1px solid var(--line)}
+  .stat:first-child{border-top:0}
+  .regs,.shots,.now{grid-template-columns:1fr}
+  .route{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  :root{--w:calc(100% - 28px)}
+  body{font-size:15px}
+  .nav{display:none}
+  .cmd .line{font-size:13.5px;white-space:normal;word-break:break-all}
+  .tablewrap{border-bottom:0}
+  table.rules,table.rules tbody,table.rules tr,table.rules td{display:block;width:100%}
+  table.rules thead{display:none}
+  table.rules tr{padding:12px 0;border-bottom:1px solid var(--line-strong)}
+  table.rules tr:last-child{border-bottom:0}
+  table.rules td{border:0;padding:0 0 6px}
+  table.rules td:last-child{padding-bottom:0}
+  table.rules td[data-label]::before{content:attr(data-label);display:block;margin-bottom:1px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--ink-2)}
+  .route{grid-template-columns:1fr}
+  .cells .cell{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{
+  .top,.actions,.skip{display:none!important}
+  body{background:#fff}
+  section{padding:18px 0}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap nav">
-    <a class="logo" href="#"><span class="mark">序</span>课谱 Syllab</a>
-    <nav class="nav-links">
-      <a href="#problem">问题</a>
-      <a href="#commands">命令</a>
-      <a href="#check">check</a>
-      <a href="#status">进度</a>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="7" y="4" width="20" height="26" fill="#14523F" stroke="#0F1A15" stroke-width="1.2"/>
+        <circle cx="11" cy="8" r="1.8" fill="#EFF2ED"/>
+        <g fill="#C9A227">
+          <rect x="3" y="7" width="4" height="2.4"/><rect x="3" y="13" width="4" height="2.4"/>
+          <rect x="3" y="19" width="4" height="2.4"/><rect x="3" y="25" width="4" height="2.4"/>
+          <rect x="27" y="7" width="4" height="2.4"/><rect x="27" y="13" width="4" height="2.4"/>
+          <rect x="27" y="19" width="4" height="2.4"/><rect x="27" y="25" width="4" height="2.4"/>
+        </g>
+        <text x="17" y="21" text-anchor="middle" font-family="monospace" font-size="11" fill="#F4F7F1">序</text>
+      </svg>
+      课谱 <small>SYLLAB</small>
+    </a>
+    <nav class="nav">
+      <a href="#evidence">证据</a>
+      <a href="#rules">check 规则</a>
+      <a href="#route">路线</a>
+      <a href="#shots">截图</a>
+      <a href="#now">现状</a>
       <a href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
   </div>
 </header>
 
-<main class="wrap">
+<main id="main" class="wrap">
+
   <section class="hero" style="border-top:0">
     <div>
-      <div class="kicker">青空计划 · 系统赛道</div>
-      <h1>一条命令，<span>开一门课</span>。</h1>
-      <p class="lead">课谱是给“用 AI 学工科课程”的大学生做的课程学习工作流引擎。它把一次性的 AI 对话，变成有状态、可检查、可复习的学习工程。</p>
+      <p class="eyebrow">青空计划 · 系统赛道 · 2026</p>
+      <h1>把 AI 讲的一门课，变成<em>能检查</em>的学习工程。</h1>
+      <p class="lead">课谱给「用 AI 学工科课程」的人一个课程工作区：<b>CLI 管状态，AI 管内容，HTML 管呈现</b>。教学规范不写在 README 里，而是写成会报错的命令。</p>
+      <div class="cmd">
+        <div class="line"><span class="p">$</span> uv run syllab check examples/c51-course</div>
+        <div class="note">坏课会逐条报错并以退出码 1 结束；修好之后全绿、退出码 0。check 是确定性检查，不调用模型。</div>
+      </div>
       <div class="actions">
         <a class="btn primary" href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">查看仓库</a>
-        <a class="btn" href="#check">先看 check</a>
+        <a class="btn" href="#evidence">先看实测证据</a>
+        <a class="btn" href="#rules">五条规则</a>
       </div>
     </div>
-    <div class="hero-shot"><img src="assets/terminal.png" alt="课谱 CLI 运行 check"></div>
+    <figure class="shot">
+      <span class="todo">截图待替换</span>
+      <img src="assets/lesson.png" alt="课谱生成的课节页与笔记面板">
+      <figcaption><b>课节页：</b>结论先行、图先于式、公式盒、自测、现象→根因→修法、来源。待 Hermes 换成真实 C51 课节的 1440px 截图。</figcaption>
+    </figure>
   </section>
 
-  <section id="problem">
-    <div class="section-head">
-      <h2>AI 讲完就丢，问题不在模型</h2>
-      <p>课程资料、讲解、笔记、错题、复习记录分散在四个地方；换一个 AI，一切从头开始。</p>
+  <section id="evidence">
+    <div class="sec-head">
+      <div>
+        <span class="no">01 · 证据仪表盘</span>
+        <h2>用真实运行结果说话</h2>
+      </div>
+      <p>下面的数字来自本地实跑：先 <code>syllab init</code> 建一个模板工作区，再对它跑 <code>check</code> 和其余七个命令。</p>
     </div>
-    <div class="grid3">
-      <div class="card"><h3>资料散</h3><p>课件、教材、老师发的压缩包、聊天记录，找不到“这门课到哪了”。</p></div>
-      <div class="card"><h3>状态丢</h3><p>关掉对话，进度、疑问、错题都不在；下次只能重新讲一遍。</p></div>
-      <div class="card"><h3>质量靠人</h3><p>公式残留、术语没定义、前向引用，没人拦；学生看到才出问题。</p></div>
+
+    <dl class="stats">
+      <div class="stat">
+        <dt>命令</dt>
+        <dd>8 <small>个</small></dd>
+        <p>init / plan / check / status / export / lesson / notes / review，在模板工作区全部跑通。</p>
+      </div>
+      <div class="stat">
+        <dt>check 规则</dt>
+        <dd>5 <small>+ 1</small></dd>
+        <p>5 条报错规则（R1–R5）加 1 条「前置清单」提醒；全部确定性，不调用模型。</p>
+      </div>
+      <div class="stat">
+        <dt>退出码</dt>
+        <dd>1 → 0</dd>
+        <p>坏课 4 个错误、退出码 1；修好后 0 错误 0 提醒、退出码 0。</p>
+      </div>
+      <div class="stat">
+        <dt>外部依赖</dt>
+        <dd>0 <small>个</small></dd>
+        <p>课节页只用本地 CSS / JS，不引 CDN、不引字体、不引公式渲染库。</p>
+      </div>
+    </dl>
+
+    <div class="regs">
+      <div class="reg">
+        <div class="reg-head"><span class="rn">坏课</span><span class="mono">0002-示例-待修.html</span><span class="ra bad">4 个错误 · exit 1</span></div>
+        <div class="bitnum"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span></div>
+        <div class="cells">
+          <span class="cell bad">公式</span>
+          <span class="cell bad">面板</span>
+          <span class="cell bad">练习</span>
+          <span class="cell good">课号</span>
+          <span class="cell bad">引用</span>
+        </div>
+        <p class="reg-note">公式写成 LaTeX 源码、没接笔记面板、没有练习块、引用了还没学到的课——四处都会被点名。</p>
+      </div>
+      <div class="reg">
+        <div class="reg-head"><span class="rn">修好</span><span class="mono">同一工作区</span><span class="ra good">0 个错误 · exit 0</span></div>
+        <div class="bitnum"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span></div>
+        <div class="cells">
+          <span class="cell good">公式</span>
+          <span class="cell good">面板</span>
+          <span class="cell good">练习</span>
+          <span class="cell good">课号</span>
+          <span class="cell good">引用</span>
+        </div>
+        <p class="reg-note">五个位全绿，命令直接打印「全部通过：没有发现规范问题。」</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="t-head">实测输出 · 模板工作区（含故意留错的 0002 课）</div>
+      <div class="row"><span class="p">$</span> uv run syllab check demo-course</div>
+      <div="row"><span class="bad">✗ R1 公式残留</span> <span class="dim">正文里有 $...$ LaTeX 源码，纯文件打开不会渲染</span></div>
+      <div class="row"><span class="bad">✗ R2 笔记面板</span> <span class="dim">缺少 notes-panel.css / notes-panel.js</span></div>
+      <div class="row"><span class="bad">✗ R3 练习</span> <span class="dim">没有 .quiz 练习块</span></div>
+      <div class="row"><span class="bad">✗ R5 前向引用</span> <span class="dim">引用了第 0005 课，学生还没学到</span></div>
+      <div class="row dim">共 3 课：4 个错误，0 个提醒。</div>
+      <div class="row"><span class="p">$</span> uv run syllab check green-course</div>
+      <div class="row"><span class="good">✓ 全部通过：没有发现规范问题。</span> <span class="dim">共 2 课：0 个错误，0 个提醒。</span></div>
     </div>
   </section>
 
-  <section id="commands">
-    <div class="section-head">
-      <h2>一条命令，管一段学习</h2>
-      <p>CLI 不绑模型：默认输出提示词，让 TRAE / Hermes 生成；配置 API 才直连。</p>
+  <section id="rules">
+    <div class="sec-head">
+      <div>
+        <span class="no">02 · check 规则</span>
+        <h2>教学规范变成会报错的命令</h2>
+      </div>
+      <p>规则先做确定性检查；模型可以给建议，但不能决定「通过 / 不通过」。</p>
     </div>
-    <div class="cmd-grid">
-      <div class="cmd"><code>syllab init c51</code><p>建立课程工作区：目标、资料、课节、记录、模板。</p></div>
-      <div class="cmd"><code>syllab plan c51</code><p>按依赖顺序排课，标出前置，不按老师讲到哪。</p></div>
-      <div class="cmd"><code>syllab check c51</code><p>五条教学规范检查，命令能报错。</p></div>
-      <div class="cmd"><code>syllab status c51</code><p>一屏学习台：进度、下一课、最近记录。</p></div>
-      <div class="cmd"><code>syllab export c51</code><p>导出可分享的静态课程站。</p></div>
-      <div class="cmd"><code>syllab review c51</code><p>把学习记录变成复习清单 / A4 速查稿。</p></div>
+    <div class="tablewrap">
+      <table class="rules">
+        <thead>
+          <tr><th>规则</th><th>级别</th><th>它拦什么</th><th>怎么修</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="id" data-label="规则">R1 公式残留</td>
+            <td class="lv err" data-label="级别">错误</td>
+            <td data-label="它拦什么">正文里还有 <code>$...$</code> LaTeX 源码，纯文件打开只会看到源码</td>
+            <td data-label="怎么修">改用原生 HTML 的 <code>&lt;var&gt;</code> / <code>&lt;sub&gt;</code> / <code>&lt;sup&gt;</code> 加公式盒</td>
+          </tr>
+          <tr>
+            <td class="id" data-label="规则">R2 笔记面板</td>
+            <td class="lv err" data-label="级别">错误</td>
+            <td data-label="它拦什么">课节没有引入笔记面板，阅读时的疑问没地方记</td>
+            <td data-label="怎么修">引入 <code>../assets/notes-panel.css</code> 与 <code>notes-panel.js</code></td>
+          </tr>
+          <tr>
+            <td class="id" data-label="规则">R3 练习</td>
+            <td class="lv err" data-label="级别">错误</td>
+            <td data-label="它拦什么">没有 <code>.quiz</code> 练习块，学没学会无法验证</td>
+            <td data-label="怎么修">补检索练习：选项字数接近、正确答案位置打散</td>
+          </tr>
+          <tr>
+            <td class="id" data-label="规则">R4 课号</td>
+            <td class="lv err" data-label="级别">错误</td>
+            <td data-label="它拦什么">文件名不是四位课号开头，或课号跳号</td>
+            <td data-label="怎么修">按依赖顺序连续编号，从 0001 开始</td>
+          </tr>
+          <tr>
+            <td class="id" data-label="规则">R5 前向引用</td>
+            <td class="lv err" data-label="级别">错误</td>
+            <td data-label="它拦什么">引用了课号更大的那一课，学生还没学到</td>
+            <td data-label="怎么修">改成引用更低课号，或把内容挪到被引用的那一课</td>
+          </tr>
+          <tr>
+            <td class="id" data-label="规则">前置清单</td>
+            <td class="lv warn" data-label="级别">提醒</td>
+            <td data-label="它拦什么">没写「前置概念」，学生不知道要先会什么</td>
+            <td data-label="怎么修">开头补一段前置清单，只引用更低课号的内容</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <section id="check">
-    <div class="section-head">
-      <h2>check：把“教学规范”变成可执行检查</h2>
-      <p>先做确定性规则，不接模型。模型可以给建议，但不能决定“通过/不通过”。</p>
+  <section id="route">
+    <div class="sec-head">
+      <div>
+        <span class="no">03 · 路线</span>
+        <h2>一条命令，管一段学习</h2>
+      </div>
+      <p>CLI 不绑模型：<code>lesson</code> 默认只输出生成提示词，交给 TRAE / Hermes 之类的 agent 去写内容。</p>
     </div>
-    <div class="split">
-      <div class="shot"><img src="assets/terminal.png" alt="check 输出，4 条规范错误"></div>
-      <ul class="rules">
-        <li><b>R1 公式残留</b>正文里还有 $...$，纯文件打开不会渲染。</li>
-        <li><b>R2 笔记面板</b>阅读时的疑问要能当场记录。</li>
-        <li><b>R3 练习</b>没有检索练习，学习效果无法验证。</li>
-        <li><b>R4 课号</b>课号是依赖顺序，断了就会前向引用。</li>
-        <li><b>R5 前向引用</b>引用了学生还没学到的课。</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="status">
-    <div class="section-head">
-      <h2>学完一课，留下一页</h2>
-      <p>每课一个 HTML：前置概念、机制、练习、笔记面板；进度来自学习记录，不靠手填。</p>
-    </div>
-    <div class="split">
-      <div class="shot"><img src="assets/lesson.png" alt="生成的学习页与笔记面板"></div>
-      <div class="shot"><img src="assets/status.png" alt="课谱今日学习台"></div>
+    <div class="route">
+      <div class="step"><span class="pin"><i>1</i>PIN 01</span><code>syllab init</code><p>建立课程工作区：目标、资料、课节、记录、模板。</p></div>
+      <div class="step"><span class="pin"><i>2</i>PIN 02</span><code>syllab plan</code><p>按依赖顺序排课，标出前置，不按老师讲到哪。</p></div>
+      <div class="step"><span class="pin"><i>3</i>PIN 03</span><code>syllab lesson</code><p>输出某一课的生成提示词与验收标准，不写文件。</p></div>
+      <div class="step"><span class="pin"><i>4</i>PIN 04</span><code>syllab check</code><p>五条规则逐课检查，有错误就以退出码 1 结束。</p></div>
+      <div class="step"><span class="pin"><i>5</i>PIN 05</span><code>syllab notes</code><p>按课号汇总笔记服务写入的 <code>.notes/*.jsonl</code>。</p></div>
+      <div class="step"><span class="pin"><i>6</i>PIN 06</span><code>syllab review</code><p>把学习记录汇总成复习清单：学会了 / 卡点 / 下一步。</p></div>
+      <div class="step"><span class="pin"><i>7</i>PIN 07</span><code>syllab status</code><p>一屏学习台：进度条、下一课、最近记录。</p></div>
+      <div class="step"><span class="pin"><i>8</i>PIN 08</span><code>syllab export</code><p>导出可分享的静态课程站，普通文件，随便带走。</p></div>
     </div>
   </section>
 
-  <section>
-    <div class="section-head">
-      <h2>现在做到哪</h2>
-      <p>初赛 v1 方案版；课程样例和 CLI 骨架已经跑通，明天补真实课程与录屏。</p>
+  <section id="shots">
+    <div class="sec-head">
+      <div>
+        <span class="no">04 · 截图</span>
+        <h2>产物长什么样</h2>
+      </div>
+      <p>三张图都是当前占位版本；真实 C51 课节与终端截图由 Hermes 渲染后替换。</p>
     </div>
-    <div class="status">
-      <div class="card"><h3>已完成</h3><p><b>✓</b> 产品定位、工作区规范、五条检查规则<br><b>✓</b> init / check / status / export 可运行<br><b>✓</b> 3 课课程样例（含 1 份坏样例）</p></div>
-      <div class="card"><h3>正在做</h3><p><b>→</b> 笔记回流与 review<br><b>→</b> 真实 C51 课程材料脱敏入库<br><b>→</b> 60–90 秒演示录屏</p></div>
-      <div class="card"><h3>下一步</h3><p><b>·</b> 规则包按课程扩展（C51 / 电路 / 高数）<br><b>·</b> agent 适配层：AGENTS.md / SKILL.md<br><b>·</b> 决赛现场：大屏 CLI + 副屏产物</p></div>
+    <div class="shots">
+      <figure class="shot">
+        <span class="todo">待替换</span>
+        <img src="assets/lesson.png" alt="课节页：结论、图、公式盒、自测">
+        <figcaption><b>课节页</b> · 每课一个 HTML，含笔记面板与打印样式。</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="todo">待替换</span>
+        <img src="assets/terminal.png" alt="syllab check 的终端输出">
+        <figcaption><b>check 输出</b> · 逐课列出规则、级别与说明。</figcaption>
+      </figure>
+      <figure class="shot">
+        <span class="todo">待替换</span>
+        <img src="assets/status.png" alt="课谱今日学习台">
+        <figcaption><b>学习台</b> · 进度来自学习记录，不靠手填。</figcaption>
+      </figure>
     </div>
   </section>
+
+  <section id="now">
+    <div class="sec-head">
+      <div>
+        <span class="no">05 · 现状</span>
+        <h2>现在做到哪，哪些还没做</h2>
+      </div>
+      <p>如实写：能跑什么、不能跑什么，不把占位说成完成。</p>
+    </div>
+    <div class="now">
+      <div class="box">
+        <h3>已验证<span class="tag">VERIFIED</span></h3>
+        <ul>
+          <li><b>8 个命令</b>在模板工作区全部跑通，含 <code>export</code> 生成静态站。</li>
+          <li><b>check</b>：坏课 4 个错误、退出码 1；修好全绿、退出码 0。</li>
+          <li><b>课节模板 v2</b>：结构、公式盒、自测、打印 A4、390px 不横向滚动。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>还没做<span class="tag">NOT YET</span></h3>
+        <ul>
+          <li><b>不接 LLM API</b>：<code>lesson</code> 只打印提示词，内容由 agent 生成。</li>
+          <li><b>笔记落盘</b>依赖本地笔记服务；模板里只有浏览器队列。</li>
+          <li><b>规则包</b>目前只有通用五条，还没按课程扩展。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>待替换<span class="tag">PENDING</span></h3>
+        <ul>
+          <li><b>真实 C51 三课</b>样例与课节截图（并行会话产出）。</li>
+          <li><b>终端 before / after 截图</b>与演示录屏。</li>
+          <li><b>两套海报</b>渲染成 PNG 后择一定稿。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
 </main>
 
-<footer class="footer">
+<footer>
   <div class="wrap">
-    <div>课谱 Syllab · 青空计划南昌高校 AI 黑客松 · 系统赛道</div>
-    <div><a href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">GitHub</a> · 单人作品 · 2026</div>
+    <span>课谱 Syllab · 青空计划南昌高校 AI 黑客松 · 系统赛道 · 单人作品</span>
+    <span class="mono"><a href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">GitHub</a> · 2026</span>
   </div>
 </footer>
 </body>

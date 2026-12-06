@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课谱 Syllab · 海报 A · 元件丝印</title>
+<style>
+/* ============================================================
+   海报 A · 元件丝印（阻焊绿 / 金丝印 / DIP-40 / 位域条）
+   尺寸 1200 × 1600，供 Hermes 用 Edge headless 渲染 PNG
+   ============================================================ */
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:1600px;overflow:hidden}
+body{
+  background:#0B3024;
+  color:#F4F7F1;
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Cascadia Mono","JetBrains Mono","Sarasa Mono SC",Consolas,"Courier New","Microsoft YaHei",monospace}
+.stage{
+  position:relative;width:1200px;height:1600px;padding:52px 68px 48px;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(980px 720px at 84% -6%,rgba(227,192,92,.13),transparent 62%),
+    radial-gradient(760px 640px at -10% 96%,rgba(120,200,170,.10),transparent 60%),
+    linear-gradient(180deg,#0F3E2F 0%,#0B3024 56%,#08261C 100%);
+}
+.traces{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(90deg,rgba(227,192,92,.07) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(227,192,92,.05) 1px,transparent 1px);
+  background-size:60px 60px;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 86%);
+}
+.content{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:space-between;height:100%}
+
+/* ---------- 数据手册刊头 ---------- */
+.ds-top{
+  display:flex;justify-content:space-between;align-items:center;gap:20px;
+  padding-bottom:14px;border-bottom:2px solid #C9A227;
+  font-size:15px;letter-spacing:.14em;color:#E3C05C;text-transform:uppercase;
+}
+.ds-top b{font-weight:400;color:#F4F7F1}
+
+/* ---------- 标题 ---------- */
+.partno{margin-top:26px;font-size:17px;letter-spacing:.2em;color:#E3C05C}
+h1{
+  margin:6px 0 0;font-family:"Cascadia Mono","JetBrains Mono",Consolas,"Microsoft YaHei",monospace;
+  font-size:136px;font-weight:700;line-height:1;letter-spacing:.06em;color:#F4F7F1;
+}
+.en{margin-top:10px;font-size:30px;letter-spacing:.52em;color:#C9A227}
+.tagline{margin-top:26px;font-size:38px;font-weight:700;line-height:1.35;color:#F4F7F1}
+.tagline span{color:#E3C05C}
+.sub{margin-top:12px;font-size:21px;line-height:1.6;color:#B9CEC0;max-width:920px}
+.cmdline{
+  margin-top:22px;display:inline-block;padding:14px 20px;
+  background:#061C14;border:1px solid #C9A227;border-left:5px solid #E3C05C;
+  font-size:25px;color:#DCE7DB;white-space:nowrap;
+}
+.cmdline .p{color:#E3C05C}
+
+/* ---------- DIP-40 ---------- */
+.chip-wrap{margin-top:8px}
+.chip-wrap svg{display:block;width:100%;height:auto}
+.chip-cap{
+  margin-top:8px;display:flex;justify-content:space-between;gap:20px;
+  font-size:14px;letter-spacing:.06em;color:#9FB5A6;
+}
+.chip-cap b{font-weight:400;color:#E3C05C}
+
+/* ---------- 位域条 ---------- */
+.bits{margin-top:6px}
+.bits-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.bits-head .t{font-size:22px;font-weight:700;color:#F4F7F1}
+.bits-head .m{font-size:14px;letter-spacing:.1em;color:#E3C05C}
+.bitrow{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
+.bitrow .lab{font-size:17px;font-weight:700;color:#F4F7F1}
+.bitrow .lab small{display:block;font-size:12px;font-weight:400;letter-spacing:.06em;color:#9FB5A6}
+.bitnum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-bottom:3px;font-size:12px;letter-spacing:.08em;color:#9FB5A6;text-align:center}
+.cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#C9A227;padding:2px}
+.cell{background:#0B3024;padding:11px 4px 10px;text-align:center;font-size:16px;line-height:1.35;color:#DCE7DB}
+.cell.bad{background:#4A1A14;color:#F2A093}
+.cell.good{background:#123F2C;color:#8AD3AE}
+.exit{font-size:13px;letter-spacing:.08em}
+.exit.bad{color:#F2A093}
+.exit.good{color:#8AD3AE}
+
+/* ---------- 规格条 ---------- */
+.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid #C9A227;border-bottom:1px solid rgba(201,162,39,.55)}
+.specs div{padding:12px 16px 10px;border-left:1px solid rgba(201,162,39,.4)}
+.specs div:first-child{border-left:0;padding-left:0}
+.specs dt{font-size:13px;letter-spacing:.12em;color:#9FB5A6}
+.specs dd{margin:4px 0 0;font-size:32px;line-height:1.2;color:#F4F7F1}
+.specs dd small{font-size:15px;color:#E3C05C}
+.specs p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:#B9CEC0}
+
+/* ---------- 页脚 ---------- */
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:28px}
+.foot{font-size:16px;line-height:1.75;color:#B9CEC0}
+.foot b{display:block;font-size:24px;font-weight:700;color:#F4F7F1;letter-spacing:.02em}
+.foot .mono{font-size:15px;letter-spacing:.06em;color:#E3C05C}
+.qr{display:flex;align-items:flex-end;gap:14px}
+.qr .box{width:148px;height:148px;background:#fff;padding:8px}
+.qr .box img{display:block;width:100%;height:100%}
+.qr .scan{font-size:14px;letter-spacing:.08em;color:#B9CEC0;writing-mode:vertical-rl}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="traces"></div>
+  <div class="content">
+
+    <div>
+      <div class="ds-top mono">
+        <span><b>课谱 SYLLAB</b> · DATA SHEET</span>
+        <span>REV 0.2 · 2026-12-06</span>
+        <span>青空计划 · 系统赛道</span>
+      </div>
+
+      <p class="partno mono">PART NO. SYLLAB-CLI · 8 COMMANDS · 5 RULES</p>
+      <h1>课谱</h1>
+      <div class="en mono">SYLLAB</div>
+      <p class="tagline">把 AI 讲的一门课，变成<span>能检查</span>的学习工程。</p>
+      <p class="sub">CLI 管状态，AI 管内容，HTML 管呈现。教学规范不写在 README 里，而是写成会报错的命令。</p>
+      <div class="cmdline mono"><span class="p">$</span> uv run syllab check examples/c51-course</div>
+    </div>
+
+    <div class="chip-wrap">
+      <svg viewBox="0 0 1064 420" role="img" aria-label="40 脚 DIP 芯片，八个命令对应八个金色引脚">
+        <!-- 走线与过孔 -->
+        <g stroke="#C9A227" stroke-width="2" fill="none" opacity=".5">
+          <path d="M157 190 H104 V64"/>
+          <path d="M157 226 H76 V356"/>
+          <path d="M907 190 H960 V64"/>
+          <path d="M907 226 H988 V356"/>
+        </g>
+        <g fill="#C9A227" opacity=".8">
+          <circle cx="104" cy="190" r="4"/><circle cx="76" cy="226" r="4"/>
+          <circle cx="960" cy="190" r="4"/><circle cx="988" cy="226" r="4"/>
+        </g>
+
+        <!-- 上排引脚 21..40（从右到左） -->
+        <g fill="#9FB5A6">
+          <rect x="865" y="96" width="18" height="44"/><rect x="829" y="96" width="18" height="44"/>
+          <rect x="793" y="96" width="18" height="44"/><rect x="757" y="96" width="18" height="44"/>
+          <rect x="721" y="96" width="18" height="44"/><rect x="685" y="96" width="18" height="44"/>
+          <rect x="649" y="96" width="18" height="44"/><rect x="613" y="96" width="18" height="44"/>
+          <rect x="577" y="96" width="18" height="44"/><rect x="541" y="96" width="18" height="44"/>
+          <rect x="505" y="96" width="18" height="44"/><rect x="469" y="96" width="18" height="44"/>
+          <rect x="433" y="96" width="18" height="44"/><rect x="397" y="96" width="18" height="44"/>
+          <rect x="361" y="96" width="18" height="44"/><rect x="325" y="96" width="18" height="44"/>
+          <rect x="289" y="96" width="18" height="44"/><rect x="253" y="96" width="18" height="44"/>
+          <rect x="217" y="96" width="18" height="44"/><rect x="181" y="96" width="18" height="44"/>
+        </g>
+        <!-- 下排引脚 1..20（从左到右），前 8 个为命令引脚（金） -->
+        <g fill="#E3C05C">
+          <rect x="181" y="260" width="18" height="44"/><rect x="217" y="260" width="18" height="44"/>
+          <rect x="253" y="260" width="18" height="44"/><rect x="289" y="260" width="18" height="44"/>
+          <rect x="325" y="260" width="18" height="44"/><rect x="361" y="260" width="18" height="44"/>
+          <rect x="397" y="260" width="18" height="44"/><rect x="433" y="260" width="18" height="44"/>
+        </g>
+        <g fill="#9FB5A6">
+          <rect x="469" y="260" width="18" height="44"/><rect x="505" y="260" width="18" height="44"/>
+          <rect x="541" y="260" width="18" height="44"/><rect x="577" y="260" width="18" height="44"/>
+          <rect x="613" y="260" width="18" height="44"/><rect x="649" y="260" width="18" height="44"/>
+          <rect x="685" y="260" width="18" height="44"/><rect x="721" y="260" width="18" height="44"/>
+          <rect x="757" y="260" width="18" height="44"/><rect x="793" y="260" width="18" height="44"/>
+          <rect x="829" y="260" width="18" height="44"/><rect x="865" y="260" width="18" height="44"/>
+        </g>
+
+        <!-- 封装本体 -->
+        <rect x="157" y="140" width="750" height="120" fill="#08261C" stroke="#C9A227" stroke-width="3"/>
+        <path d="M157 176 A24 24 0 0 1 157 224" fill="#0B3024" stroke="#C9A227" stroke-width="3"/>
+        <circle cx="181" cy="166" r="7" fill="none" stroke="#C9A227" stroke-width="2"/>
+        <text x="532" y="196" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="34" fill="#E3C05C" letter-spacing="8">SYLLAB</text>
+        <text x="532" y="228" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="17" fill="#9FB5A6" letter-spacing="5">DIP-40 · 8 COMMANDS · 5 RULES</text>
+
+        <!-- 引脚编号（白） -->
+        <g font-family="Cascadia Mono,Consolas,monospace" font-size="13" fill="#F4F7F1" text-anchor="middle">
+          <text x="190" y="320">1</text><text x="226" y="320">2</text><text x="262" y="320">3</text>
+          <text x="298" y="320">4</text><text x="334" y="320">5</text><text x="370" y="320">6</text>
+          <text x="406" y="320">7</text><text x="442" y="320">8</text><text x="478" y="320">9</text>
+          <text x="514" y="320">10</text><text x="550" y="320">11</text><text x="586" y="320">12</text>
+          <text x="622" y="320">13</text><text x="658" y="320">14</text><text x="694" y="320">15</text>
+          <text x="730" y="320">16</text><text x="766" y="320">17</text><text x="802" y="320">18</text>
+          <text x="838" y="320">19</text><text x="874" y="320">20</text>
+          <text x="874" y="88">21</text><text x="838" y="88">22</text><text x="802" y="88">23</text>
+          <text x="766" y="88">24</text><text x="730" y="88">25</text><text x="694" y="88">26</text>
+          <text x="658" y="88">27</text><text x="622" y="88">28</text><text x="586" y="88">29</text>
+          <text x="550" y="88">30</text><text x="514" y="88">31</text><text x="478" y="88">32</text>
+          <text x="442" y="88">33</text><text x="406" y="88">34</text><text x="370" y="88">35</text>
+          <text x="334" y="88">36</text><text x="298" y="88">37</text><text x="262" y="88">38</text>
+          <text x="226" y="88">39</text><text x="190" y="88">40</text>
+        </g>
+
+        <!-- 八个命令丝印（竖排） -->
+        <g font-family="Cascadia Mono,Consolas,monospace" font-size="15" fill="#E3C05C" text-anchor="middle">
+          <text x="190" y="344" transform="rotate(90 190 344)">init</text>
+          <text x="226" y="344" transform="rotate(90 226 344)">plan</text>
+          <text x="262" y="344" transform="rotate(90 262 344)">lesson</text>
+          <text x="298" y="344" transform="rotate(90 298 344)">check</text>
+          <text x="334" y="344" transform="rotate(90 334 344)">notes</text>
+          <text x="370" y="344" transform="rotate(90 370 344)">review</text>
+          <text x="406" y="344" transform="rotate(90 406 344)">status</text>
+          <text x="442" y="344" transform="rotate(90 442 344)">export</text>
+        </g>
+      </svg>
+      <div class="chip-cap mono">
+        <span>PIN 1–8 = <b>八个命令</b>，其余引脚留给规则包与课程扩展</span>
+        <span>丝印层 · <b>SILKSCREEN TOP</b></span>
+      </div>
+    </div>
+
+    <div class="bits">
+      <div class="bits-head">
+        <span class="t">check 状态寄存器</span>
+        <span class="m mono">BIT0–BIT4 = R1…R5 · BIT5 = 前置提醒</span>
+      </div>
+      <div class="bitrow">
+        <div class="lab">坏课<small class="mono">0002-示例-待修</small></div>
+        <div>
+          <div class="bitnum mono"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span>前置</span></div>
+          <div class="cells">
+            <span class="cell bad">公式</span><span class="cell bad">面板</span><span class="cell bad">练习</span>
+            <span class="cell good">课号</span><span class="cell bad">引用</span><span class="cell good">前置</span>
+          </div>
+        </div>
+      </div>
+      <div class="bitrow">
+        <div class="lab">修好<small class="mono">同一工作区</small></div>
+        <div>
+          <div class="cells">
+            <span class="cell good">公式</span><span class="cell good">面板</span><span class="cell good">练习</span>
+            <span class="cell good">课号</span><span class="cell good">引用</span><span class="cell good">前置</span>
+          </div>
+        </div>
+      </div>
+      <p class="mono" style="margin-top:10px;font-size:14px;letter-spacing:.06em">
+        <span class="exit bad">坏课：4 个错误 · exit 1</span>
+        <span style="color:#9FB5A6">　→　</span>
+        <span class="exit good">修好：0 个错误 0 个提醒 · exit 0</span>
+      </p>
+    </div>
+
+    <div class="specs">
+      <div><dt class="mono">COMMANDS</dt><dd class="mono">8 <small>个</small></dd><p>init / plan / lesson / check / notes / review / status / export</p></div>
+      <div><dt class="mono">RULES</dt><dd class="mono">5 <small>+ 1</small></dd><p>五条报错规则加一条前置提醒，全部确定性</p></div>
+      <div><dt class="mono">EXIT CODE</dt><dd class="mono">1 → 0</dd><p>坏课报错退出，修好全绿通过</p></div>
+      <div><dt class="mono">EXTERNAL DEPS</dt><dd class="mono">0 <small>个</small></dd><p>不接模型 API，课节页不引 CDN 与字体</p></div>
+    </div>
+
+    <div class="bottom">
+      <div class="foot">
+        <b>课谱 Syllab</b>
+        <span class="mono">hugh-24041820.github.io/syllab</span><br>
+        青空计划南昌高校 AI 黑客松 · 系统赛道 · 单人作品
+      </div>
+      <div class="qr">
+        <span class="scan mono">扫码看演示站</span>
+        <span class="box"><img src="qr.png" alt="演示站二维码"></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

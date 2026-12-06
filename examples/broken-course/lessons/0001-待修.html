@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0001 · 待修课节（check 坏样例）</title>
+<style>body{max-width:760px;margin:0 auto;padding:40px 20px;font-family:"Microsoft YaHei",sans-serif;line-height:1.75}</style>
+</head>
+<body>
+<p>课谱 · 坏样例</p>
+<h1>0001 待修课节</h1>
+<p>这一课故意保留四类问题，用于演示 <code>syllab check</code> 的确定性检查。</p>
+
+<h2>前置概念</h2>
+<p>会读写一个字节即可。</p>
+
+<h2>故意残留的公式</h2>
+<p>这里直接写了 $E = mc^2$，纯 HTML 页面没有公式渲染器。</p>
+
+<h2>故意越级的引用</h2>
+<p>这个结论的完整推导在第 0005 课，但学生还没有学到。</p>
+
+<h2>下一步</h2>
+<p>运行 <code>uv run syllab check examples/broken-course</code>，观察四条错误。</p>
+</body>
+</html>

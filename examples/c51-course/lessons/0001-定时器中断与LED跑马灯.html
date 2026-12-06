@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0001 · 定时器中断与 LED 跑马灯</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<link rel="stylesheet" href="../assets/calc51.css">
+<link rel="stylesheet" href="../assets/notes-panel.css">
+</head>
+<body data-lesson="0001">
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../index.html">课谱 <span>/ SYLLAB</span></a>
+    <nav class="course-nav" aria-label="课程导航">
+      <a href="0001-定时器中断与LED跑马灯.html" aria-current="page">0001 定时器</a>
+      <a href="0002-六位数码管动态扫描.html">0002 数码管</a>
+      <a href="0003-串口方式1与帧格式.html">0003 串口</a>
+      <a href="../reference/glossary.md">术语表</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <header class="lesson-head">
+    <div>
+      <p class="eyebrow">C51 单片机 · 第 0001 课 · 时间基准</p>
+      <h1>定时器中断与 LED 跑马灯</h1>
+      <p class="subtitle">学完你能从晶振频率算出 T0 初值，让中断每 20 ms 发生一次，并用它精确控制八位 LED 的换灯节奏。</p>
+    </div>
+    <div class="lesson-stamp">实验配置<b>11.0592 MHz</b>T0 · 方式 1 · 20 ms · 50 Hz</div>
+  </header>
+  <div class="keypoint"><strong>结论先行。</strong>软件延时会让主程序“卡住”，定时器中断让 CPU 每 20 ms 回到固定入口做一次小事。方式 1 不会自动重装初值，所以 <code>main</code> 和中断里必须写同一组 TH0 / TL0。</div>
+  <div class="layout">
+    <aside class="toc" aria-label="本课目录">
+      <p>本课路线</p>
+      <a href="#prereq">前置概念</a><a href="#mechanism">中断如何计时</a><a href="#lab">交互实验台</a><a href="#code">可验证代码</a><a href="#quiz">三道自测</a><a href="#trouble">出错怎么查</a><a href="#source">来源</a>
+    </aside>
+    <main id="main">
+      <section id="prereq">
+        <h2><span class="num">01</span>前置概念</h2>
+        <p>本课无更低课号前置。只需知道：单片机反复执行 <code>while(1)</code>；P2 的八个引脚可以分别控制八只 LED；本实验台采用<strong>低电平点亮</strong>。</p>
+        <div class="callout"><p class="title">先约定硬件口径</p><p>P2.0 接 L1，P2.7 接 L8。某位写 0，对应 LED 点亮；写 1 则熄灭。只亮 L1 的位码是 <code>0xFE</code>，只亮 L8 的位码是 <code>0x7F</code>。</p></div>
+      </section>
+
+      <section id="mechanism">
+        <h2><span class="num">02</span>机制：让硬件替主程序数拍子</h2>
+        <p>标准 51 内核的一个机器周期等于 12 个振荡周期。晶振为 11.0592 MHz 时，机器周期是 <code>12 ÷ 11.0592 μs ≈ 1.085 μs</code>。T0 从初值开始加 1，溢出时申请中断；20 ms 内需要数 <code>20000 ÷ 1.085 ≈ 18432</code> 拍。</p>
+        <div class="figure">
+          <svg viewBox="0 0 880 250" role="img" aria-label="T0 定时中断流程：初始化、溢出、中断、重装、回到主程序">
+            <defs><marker id="arrow1" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="#087f6d"/></marker></defs>
+            <rect x="12" y="30" width="170" height="64" rx="5" fill="#d9eee7" stroke="#087f6d"/><text class="svg-label" x="97" y="56" text-anchor="middle">main 初始化</text><text class="svg-small" x="97" y="78" text-anchor="middle">TMOD=01，装初值</text>
+            <rect x="230" y="30" width="170" height="64" rx="5" fill="#fffdf8" stroke="#aeb9ae"/><text class="svg-label" x="315" y="56" text-anchor="middle">TR0=1 启动</text><text class="svg-small" x="315" y="78" text-anchor="middle">硬件持续加 1</text>
+            <rect x="448" y="30" width="170" height="64" rx="5" fill="#fae8d6" stroke="#b85d16"/><text class="svg-label" x="533" y="56" text-anchor="middle">20 ms 后溢出</text><text class="svg-small" x="533" y="78" text-anchor="middle">TF0=1，请求中断</text>
+            <rect x="666" y="30" width="200" height="64" rx="5" fill="#d9eee7" stroke="#087f6d"/><text class="svg-label" x="766" y="56" text-anchor="middle">进入 interrupt 1</text><text class="svg-small" x="766" y="78" text-anchor="middle">先重装，再计数</text>
+            <path class="svg-accent" marker-end="url(#arrow1)" d="M182 62 H226"/><path class="svg-accent" marker-end="url(#arrow1)" d="M400 62 H444"/><path class="svg-accent" marker-end="url(#arrow1)" d="M618 62 H662"/>
+            <path class="svg-line" d="M766 94 V176 H315 V98"/><text class="svg-small" x="540" y="199" text-anchor="middle">中断返回，主程序继续；下一轮仍由硬件计时</text>
+            <text class="svg-mono" x="12" y="130">初值 = 65536 − 18432 = 47104 = 0xB800 → TH0=0xB8，TL0=0x00</text>
+          </svg>
+          <figcaption>图 1-1　T0 是时间源，主程序不需要用循环“等时间”。</figcaption>
+        </div>
+        <div class="table-wrap"><table>
+          <caption>表 1-1　四个开关各管一件事</caption>
+          <thead><tr><th>位/寄存器</th><th>作用</th><th>本课取值</th><th>漏掉后的现象</th></tr></thead>
+          <tbody>
+            <tr><td>TMOD 低四位</td><td>选择 T0 工作方式</td><td><code>0x1</code>，方式 1，16 位</td><td>计数长度或重装方式错误</td></tr>
+            <tr><td>TH0 / TL0</td><td>决定每次溢出隔多久</td><td><code>0xB8 / 0x00</code></td><td>不是 20 ms 节拍</td></tr>
+            <tr><td>ET0</td><td>允许 T0 中断</td><td>1</td><td>溢出标志置位但不进 ISR</td></tr>
+            <tr><td>EA</td><td>总中断允许</td><td>1</td><td>所有中断被挡住</td></tr>
+            <tr><td>TR0</td><td>启动 T0 计数</td><td>1</td><td>T0 不动，没有中断</td></tr>
+          </tbody>
+        </table></div>
+        <p><code>interrupt 1</code> 是 T0 的中断入口编号；T1 才是 <code>interrupt 3</code>。编号不是优先级，也不是定时器号本身。</p>
+      </section>
+
+      <section id="lab">
+        <h2><span class="num">03</span>交互实验台：节拍、初值与灯序</h2>
+        <div id="timer-lab" class="card">
+          <h3>先拖动“每步延时”，观察时间轴和 P2</h3>
+          <div class="led-array" aria-label="八位 LED 阵列">
+            <div class="led-cell"><i></i>L1 · P2.0</div><div class="led-cell"><i></i>L2 · P2.1</div><div class="led-cell"><i></i>L3 · P2.2</div><div class="led-cell"><i></i>L4 · P2.3</div>
+            <div class="led-cell"><i></i>L5 · P2.4</div><div class="led-cell"><i></i>L6 · P2.5</div><div class="led-cell"><i></i>L7 · P2.6</div><div class="led-cell"><i></i>L8 · P2.7</div>
+          </div>
+          <div class="control"><label for="delay-range">每步延时（教学缩放）</label><input id="delay-range" type="range" min="1" max="60" value="20"><output id="delay-output">20 ms / 步</output><button id="delay-play" type="button">自动演示</button></div>
+          <div class="readout"><span id="p2-value">P2 = 0xFE（低电平点亮 L1）</span></div>
+          <div class="time-track" aria-hidden="true"><span id="time-cursor"></span></div>
+          <p id="timeline-stage">初始化：TMOD / TH0 / TL0 / EA / ET0 / TR0</p>
+          <pre aria-label="与时间轴联动的代码"><code><span class="code-line" data-phase="setup">TMOD = 0x01;                 // T0：方式 1</span><span class="code-line" data-phase="setup">TH0 = 0xB8; TL0 = 0x00;      // 20 ms 初值</span><span class="code-line" data-phase="setup">ET0 = 1; EA = 1; TR0 = 1;    // 允许并启动</span><span class="code-line" data-phase="reload">void T0_ISR(void) interrupt 1</span><span class="code-line" data-phase="reload">{ TH0 = 0xB8; TL0 = 0x00; }  // 必须重装</span><span class="code-line" data-phase="move">if (++cnt20ms &gt;= 25) P2 = next;</span></code></pre>
+          <p class="source">这个视图把 0.5 s 的换灯过程压缩显示；真实实验用 25 × 20 ms = 0.5 s。</p>
+        </div>
+        <h3>用 calc51 核算初值</h3>
+        <div data-calc51="timer"></div>
+        <noscript><p>计算器需要 JavaScript；手工核算：11.0592 MHz、20 ms 对应 TH0=0xB8、TL0=0x00；12 MHz、50 ms 对应 TH0=0x3C、TL0=0xB0。</p></noscript>
+      </section>
+
+      <section id="code">
+        <h2><span class="num">04</span>可验证实验：八位 LED 每 0.5 s 走一格</h2>
+        <p><strong>现象：</strong>L1 到 L8 依次点亮，每步间隔约 0.5 s，循环不止。<strong>判断标准：</strong>示波器或逻辑分析仪在 P2.0 上看到相邻下降沿约 0.5 s；若只量单盏灯，则一轮约 4 s。</p>
+        <pre><code>#include &lt;reg52.h&gt;
+
+unsigned char cnt20ms = 0;
+unsigned char pos = 0;
+code unsigned char TAB[8] = {
+    0xFE, 0xFD, 0xFB, 0xF7, 0xEF, 0xDF, 0xBF, 0x7F
+};
+
+void main(void)
+{
+    TMOD = 0x01;                 // T0 方式 1，16 位
+    TH0 = 0xB8; TL0 = 0x00;      // 11.0592 MHz → 20 ms
+    ET0 = 1; EA = 1;             // 允许 T0，开总中断
+    TR0 = 1;                     // 启动 T0
+    P2 = TAB[0];
+    while (1) { }               // 主程序空转，节拍交给中断
+}
+
+void T0_ISR(void) interrupt 1
+{
+    TH0 = 0xB8; TL0 = 0x00;      // 方式 1：每次中断都要重装
+    if (++cnt20ms &gt;= 25) {      // 25 × 20 ms = 0.5 s
+        cnt20ms = 0;
+        pos = (pos + 1) % 8;
+        P2 = TAB[pos];           // 低电平点亮下一只 LED
+    }
+}</code></pre>
+        <div class="callout good"><p class="title">通过条件</p><p>换灯间隔稳定；改成 12 MHz 时必须重新算初值，不能沿用 0xB800。若灯序正确但整体变慢，先检查晶振实际值与初值是否配套。</p></div>
+      </section>
+
+      <section id="quiz">
+        <h2><span class="num">05</span>三道自测</h2>
+        <div class="quiz" data-explain="12 MHz 的机器周期是 1 μs，50 ms 需要 50000 次计数，65536−50000=15536=0x3CB0。">
+          <fieldset><legend>1. 12 MHz 晶振、T0 方式 1、定时 50 ms，正确的初值是哪组？</legend><div class="options">
+            <button type="button" data-correct="false">A. TH0=0xB8，TL0=0x00</button>
+            <button type="button" data-correct="true">B. TH0=0x3C，TL0=0xB0</button>
+            <button type="button" data-correct="false">C. TH0=0xD8，TL0=0xF0</button>
+          </div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="标准 51 单片机 T0 对应 interrupt 1，T1 对应 interrupt 3。">
+          <fieldset><legend>2. 要让定时器 T0 的溢出进入中断服务程序，入口应写成什么？</legend><div class="options">
+            <button type="button" data-correct="false">A. interrupt 0</button>
+            <button type="button" data-correct="false">B. interrupt 3</button>
+            <button type="button" data-correct="true">C. interrupt 1</button>
+          </div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+        <div class="quiz" data-explain="第一次中断后 TH0/TL0 已回到 0，后续要数满 65536 拍才再次溢出，因此节拍变长且不稳定。">
+          <fieldset><legend>3. 只在中途重装一次初值，之后忘记重装，最可能看到什么？</legend><div class="options">
+            <button type="button" data-correct="true">A. 后续间隔变长，节拍不再稳定</button>
+            <button type="button" data-correct="false">B. 仍然严格每 20 ms 中断一次</button>
+            <button type="button" data-correct="false">C. T0 自动恢复到 0xB800</button>
+          </div></fieldset><p class="feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="trouble">
+        <h2><span class="num">06</span>出错时怎么查</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>现象</th><th>优先根因</th><th>修法</th></tr></thead>
+          <tbody>
+            <tr><td>灯完全不亮</td><td>EA / ET0 / TR0 有一个为 0，或极性弄反</td><td>逐位检查 IE 与 P2 位码；先做只亮 L1 的最小测试</td></tr>
+            <tr><td>只亮一次后停住</td><td>ISR 没有重装 TH0 / TL0</td><td>把 main 中的初值原样放进 ISR 第一行</td></tr>
+            <tr><td>灯序对，但速度不对</td><td>晶振频率和初值不匹配</td><td>用 calc51 重算，确认实验台实际晶振</td></tr>
+            <tr><td>用 interrupt 3 不跳转</td><td>T0 的入口编号写错</td><td>T0 用 interrupt 1；T1 才用 interrupt 3</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="source">
+        <h2><span class="num">07</span>来源与术语</h2>
+        <div class="source"><p><strong>知识来源：</strong>课程课件第 4 章 p103–106；教材 6.1.2（机器周期）、6.2.1（定时器方式）、6.3.1（中断入口）。<strong>代码来源：</strong>实验代码 <code>lab-01-marquee/main.c</code> 的 T1 跑马灯结构改写为任务要求的 T0 20 ms 版本；原文件为 GBK，此处转为 UTF-8。</p><p>先查 <a href="../reference/glossary.md#机器周期">机器周期</a>、<a href="../reference/glossary.md#方式1">方式 1</a>、<a href="../reference/glossary.md#重装">初值重装</a>、<a href="../reference/glossary.md#中断入口">中断入口</a>。</p></div>
+      </section>
+
+      <section class="next">
+        <h2>下一步</h2>
+        <p>完成实验后，在 <code>records/0001-定时器中断与LED跑马灯.md</code> 写下实际换灯间隔、出错现象和修法。下一课沿用本课的 10 ms 节拍，让六位数码管轮流点亮。</p>
+      </section>
+      <div class="notes-panel" id="notes-panel" aria-label="课程笔记挂载区"></div>
+    </main>
+  </div>
+  <footer class="footer">课谱 · C51 真实课程样例 · 本页可离线打开，无外部 CDN 与字体依赖。</footer>
+</div>
+<script src="../assets/calc51.js" defer></script>
+<script src="../assets/lesson.js" defer></script>
+<script src="../assets/notes-panel.js" defer></script>
+</body>
+</html>

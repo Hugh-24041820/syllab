@@ -28,6 +28,9 @@ site/
 *.log
 *.tmp
 
+# TRAE 临时导出包（本地，不入库）
+.trae-html-share-packages/
+
 # 系统
 Thumbs.db
 .DS_Store

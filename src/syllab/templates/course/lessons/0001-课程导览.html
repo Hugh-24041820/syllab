@@ -4,57 +4,199 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0001 · 课程导览与学习目标</title>
+<link rel="stylesheet" href="../assets/lesson.css">
 <link rel="stylesheet" href="../assets/notes-panel.css">
-<style>
-  :root { color-scheme: dark; }
-  body { max-width: 900px; margin: 0 auto; padding: 48px 22px 72px; background: #0b1020; color: #e8eefc; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.75; }
-  .kicker { color: #6ee7ff; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-  h1 { font-size: 34px; line-height: 1.2; margin: .2em 0 .3em; }
-  .lead { color: #9fb0d0; font-size: 17px; }
-  h2 { margin-top: 2em; border-bottom: 1px solid #24304f; padding-bottom: .3em; }
-  .quiz { border: 1px solid #24304f; background: #0d1529; border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
-  .quiz button { margin: 4px 6px 0 0; padding: 6px 12px; border: 1px solid #3b5a80; background: transparent; color: #cfe0ff; border-radius: 8px; cursor: pointer; }
-  .quiz button:hover { background: #141b32; }
-  .note { background: #0d1529; color: #cfe0ff; border-left: 3px solid #6ee7ff; padding: 10px 14px; }
-</style>
 </head>
 <body>
-<p class="kicker">课谱 · {{COURSE}}</p>
-<h1>0001 课程导览与学习目标</h1>
-<p class="lead">先回答“为什么学”，再决定“学什么”。这一课不推进知识点，只把学习目标和边界定清楚。</p>
+<a class="skip" href="#main">跳到正文</a>
 
-<h2 id="prereq">前置概念</h2>
-<ul>
-  <li>会用终端打开一个目录</li>
-  <li>知道 Markdown 的标题和列表</li>
-</ul>
+<div class="page">
+<header class="mast">
+  <div class="mast-top">
+    <span><b>课谱</b> / {{COURSE}}</span>
+    <span>课 0001 · 导览</span>
+    <span>无前置</span>
+  </div>
+  <p class="eyebrow">课 0001 · 课程导览</p>
+  <h1>课程导览与学习目标</h1>
+  <p class="outcome"><span class="lab">学完能做什么</span><span>能写出一份 <b>MISSION.md</b>（为什么学、学完的证据），能按依赖顺序排好 <b>syllabus.md</b>，并用 <code>syllab check</code> 确认工作区没有规范错误。</span></p>
+  <div class="meta">
+    <span class="tag">前置：无</span>
+    <span class="tag">产出：MISSION.md</span>
+    <span class="tag">产出：syllabus.md</span>
+    <span class="tag ok">可用 check 自检</span>
+  </div>
+</header>
 
-<h2 id="mission">这门课要解决什么</h2>
-<p>把课程资料、AI 讲解、笔记和复习记录放进同一个工作区。每学完一课，留下可复查的记录，而不是关掉聊天窗口就消失。</p>
-<p class="note">先写 MISSION.md：学完你想能做什么。写不出来，说明目标还没定。</p>
+<main id="main">
 
-<h2 id="check">自检</h2>
-<div class="quiz" data-topic="mission">
-  <p>这门课的第一份文件应该先写什么？</p>
-  <button data-answer="a">课程目录结构</button>
-  <button data-answer="b">为什么学、学完的证据</button>
-  <button data-answer="c">所有公式的推导</button>
+<section class="sec" id="prereq">
+  <h2><span class="no">01 · 前置</span>前置概念</h2>
+  <p class="claim">这一课不推进知识点，只把目标和边界定清楚。开始前只需要会两件事。</p>
+  <ul class="tight">
+    <li>会在终端里进入一个目录并运行命令。</li>
+    <li>知道 Markdown 的标题和列表怎么写。</li>
+  </ul>
+</section>
+
+<section class="sec" id="conclusion">
+  <h2><span class="no">02 · 结论</span>先定目标，再排课</h2>
+  <div class="keypoint">
+    <span class="kp-label">keypoint</span>
+    <p>写不出「学完能做什么」，就说明这门课还没定下来；目标没定，课节一定会变成资料摘抄。</p>
+    <p>课号不是老师讲课的顺序，而是<em>依赖顺序</em>：学 0003 之前必须先会 0002，所以 0002 的课号更小。老师跳章时课号不乱。</p>
+  </div>
+  <p>课程工作区是唯一事实源。资料、讲解、笔记、复习记录都放在同一个目录里，可以 Git、可以备份、可以整体搬走；关掉对话也不会丢状态。</p>
+</section>
+
+<section class="sec" id="figure">
+  <h2><span class="no">03 · 图</span>五个文件怎么连起来</h2>
+  <p class="claim">从目标到复习稿，中间每一步都落成一个普通文件。</p>
+  <figure class="fig fig--flow">
+    <svg viewBox="0 0 400 364" role="img" aria-labelledby="fig1-t fig1-d">
+      <title id="fig1-t">课程工作区的文件依赖链</title>
+      <desc id="fig1-d">MISSION.md 决定目标，syllabus.md 排课号，lessons 目录放每课 HTML，records 目录放学习记录，review.md 由记录汇总而成。</desc>
+      <g>
+        <rect class="f-node-on" x="40" y="8" width="320" height="52"/>
+        <text class="f-txt-on" x="56" y="30">1  MISSION.md</text>
+        <text class="f-txt-on" x="56" y="48" opacity=".85">为什么学 · 学完的证据</text>
+      </g>
+      <path class="f-arrow" d="M200 62 L200 80"/>
+      <path class="f-arrow" d="M195 74 L200 82 L205 74"/>
+      <g>
+        <rect class="f-node" x="40" y="84" width="320" height="52"/>
+        <text class="f-txt" x="56" y="106">2  syllabus.md</text>
+        <text class="f-dim" x="56" y="124">课号 = 依赖顺序</text>
+      </g>
+      <path class="f-arrow" d="M200 138 L200 156"/>
+      <path class="f-arrow" d="M195 150 L200 158 L205 150"/>
+      <g>
+        <rect class="f-node" x="40" y="160" width="320" height="52"/>
+        <text class="f-txt" x="56" y="182">3  lessons/*.html</text>
+        <text class="f-dim" x="56" y="200">一课一个文件，含练习和笔记面板</text>
+      </g>
+      <path class="f-arrow" d="M200 214 L200 232"/>
+      <path class="f-arrow" d="M195 226 L200 234 L205 226"/>
+      <g>
+        <rect class="f-node" x="40" y="236" width="320" height="52"/>
+        <text class="f-txt" x="56" y="258">4  records/*.md</text>
+        <text class="f-dim" x="56" y="276">学会了什么 · 卡在哪 · 下一步</text>
+      </g>
+      <path class="f-arrow" d="M200 290 L200 308"/>
+      <path class="f-arrow" d="M195 302 L200 310 L205 302"/>
+      <g>
+        <rect class="f-node" x="40" y="312" width="320" height="44"/>
+        <text class="f-txt" x="56" y="332">5  review.md</text>
+        <text class="f-dim" x="56" y="348">syllab review 汇总</text>
+      </g>
+    </svg>
+    <figcaption><b>读法：</b>箭头表示「前者决定后者」。只有 1、2 是手写的目标与计划，3 由 AI 生成，4 由你写，5 由命令生成。</figcaption>
+  </figure>
+</section>
+
+<section class="sec" id="formula">
+  <h2><span class="no">04 · 公式</span>进度是怎么算出来的</h2>
+  <p class="claim">进度不靠手填：<code>syllab status</code> 用「已有记录的课数 ÷ 总课数」画进度条。</p>
+  <div class="formula">
+    <span class="f-label">进度比例</span>
+    <span class="f-main"><var>p</var> = <var>n</var><sub>done</sub> ÷ <var>n</var><sub>total</sub></span>
+    <span class="f-sub">代入算例：3 课里已有 1 份记录，<var>n</var><sub>done</sub> = 1、<var>n</var><sub>total</sub> = 3，得 <var>p</var> = 1 ÷ 3 ≈ 33%。进度条共 20 格，<b>1 ÷ 3 × 20 ≈ 6 格</b>，所以会画出 6 格实心。</span>
+  </div>
+  <p class="tnote">没有记录文件时，<var>n</var><sub>done</sub> = 0，进度条是空的；这不是出错，只是还没开始学。</p>
+</section>
+
+<section class="sec" id="quiz">
+  <h2><span class="no">05 · 自测</span>合上资料再答</h2>
+  <p class="claim">先自己选，再看反馈；答错的那一条记进 <code>records/</code>。</p>
+  <div class="quiz">
+    <div class="q">
+      <div class="q-head"><span class="q-num">Q1</span><span class="q-text">这门课的第一份文件应该先写什么？</span></div>
+      <div class="opts">
+        <button type="button" class="opt" data-correct="false">课程目录结构</button>
+        <button type="button" class="opt" data-correct="true">为什么学、学完的证据</button>
+        <button type="button" class="opt" data-correct="false">所有公式的推导</button>
+        <button type="button" class="opt" data-correct="false">老师课件的目录</button>
+      </div>
+      <div class="feedback" hidden>
+        <p class="fb-ok"><b>答对了。</b>目标是选课和排课的依据；先有「学完能做什么」，才知道该生成哪些课节。</p>
+        <p class="fb-no" hidden><b>答错了。</b>目录和公式都是目标确定之后的事；先写 MISSION.md，再排 syllabus.md。</p>
+      </div>
+    </div>
+    <div class="q">
+      <div class="q-head"><span class="q-num">Q2</span><span class="q-text">课号应该按什么顺序编？</span></div>
+      <div class="opts">
+        <button type="button" class="opt" data-correct="false">老师讲课的先后</button>
+        <button type="button" class="opt" data-correct="false">教材章节的页码</button>
+        <button type="button" class="opt" data-correct="true">知识点的依赖顺序</button>
+        <button type="button" class="opt" data-correct="false">资料篇幅的多少</button>
+      </div>
+      <div class="feedback" hidden>
+        <p class="fb-ok"><b>答对了。</b>课号表示依赖：被依赖的课号更小。这样 <code>check</code> 才能发现「引用了还没学到的课」。</p>
+        <p class="fb-no" hidden><b>答错了。</b>按讲课顺序编号，老师跳章时就会出现「引用了后面还没讲的课」，check 只能报前向引用。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="troubleshoot">
+  <h2><span class="no">06 · 出错时怎么查</span>现象 → 根因 → 修法</h2>
+  <p class="claim">下面四条是 <code>syllab init</code> / <code>syllab check</code> 真实会报的错。</p>
+  <div class="tablewrap">
+    <table class="pit">
+      <thead>
+        <tr><th>现象</th><th>根因</th><th>修法</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="现象">check 报「R2 笔记面板」</td>
+          <td data-label="根因">课节 HTML 没有引入 <code>../assets/notes-panel.css</code> 和 <code>notes-panel.js</code></td>
+          <td data-label="修法">在 <code>&lt;head&gt;</code> 里加 <code>link</code>，在 <code>&lt;/body&gt;</code> 前加 <code>script</code></td>
+        </tr>
+        <tr>
+          <td data-label="现象">check 报「R4 课号不连续」</td>
+          <td data-label="根因">文件名不是四位课号开头，或者中间跳号</td>
+          <td data-label="修法">按依赖顺序改成连续的四位课号，从 0001 开始</td>
+        </tr>
+        <tr>
+          <td data-label="现象">check 报「R5 前向引用」</td>
+          <td data-label="根因">课节里提到了课号更大的那一课</td>
+          <td data-label="修法">改成引用更低课号的内容，或把那部分挪到被引用的那一课</td>
+        </tr>
+        <tr>
+          <td data-label="现象">init 说「目录已存在」</td>
+          <td data-label="根因">目标课程目录已经建过</td>
+          <td data-label="修法">用 <code>--path</code> 换一个父目录，或先删掉旧目录再初始化</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="tnote">规则本身写在 <code>src/syllab/cli.py</code> 的 <code>check</code> 里；不确定时先跑一次 <code>syllab check .</code> 看它怎么说。</p>
+</section>
+
+<section class="sec" id="refs">
+  <h2><span class="no">07 · 来源</span>这一课的内容从哪来</h2>
+  <ul class="refs">
+    <li><code>MISSION.md</code> — 为什么学、学完的证据（本课要你写的那一份）。</li>
+    <li><code>syllabus.md</code> — 课号、主题、前置的写法。</li>
+    <li><code>reference/glossary.md</code> — 术语表；新术语先在这里定义。</li>
+    <li><code>AGENTS.md</code> — 课程工作区的硬规则（课号、公式、练习、来源）。</li>
+    <li><code>src/syllab/cli.py</code> — <code>init</code> / <code>check</code> / <code>status</code> 的实际行为，本课的现象与修法都对应其中的代码。</li>
+  </ul>
+  <div class="next">
+    <span class="lab">下一步</span>
+    打开 <code>MISSION.md</code>，用 3–5 句话写下「为什么学、学完能做什么、拿什么证明学完了」；再在 <code>syllabus.md</code> 里按依赖顺序列出课节，然后运行 <code>syllab check .</code>。
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>课谱 · {{COURSE}} · 课 0001</span>
+  <span class="mono">LESSON 0001 / TEMPLATE v2</span>
+</footer>
 </div>
 
-<h2 id="faq">常见问题</h2>
-<p><b>为什么要先写 MISSION？</b> 没有目标，课节就会变成资料摘抄。写不出目标，先去找一个真实用途，再回来开课。</p>
-<p><b>课号为什么不是老师讲课的顺序？</b> 课号表示依赖关系：学 0003 之前必须先会 0002。老师跳章时，课号不乱。</p>
-
-<h2 id="refs">本课用到的东西</h2>
-<ul>
-  <li><code>MISSION.md</code> — 写下为什么学</li>
-  <li><code>syllabus.md</code> — 课节与前置</li>
-  <li><code>reference/glossary.md</code> — 术语表</li>
-</ul>
-
-<h2 id="next">下一步</h2>
-<p>打开 <code>MISSION.md</code>，用 3–5 句写下你的目标；然后运行 <code>syllab check .</code>。</p>
-
+<script src="../assets/quiz.js" defer></script>
 <script src="../assets/notes-panel.js" defer></script>
 </body>
 </html>

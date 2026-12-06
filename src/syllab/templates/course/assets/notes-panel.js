@@ -1,8 +1,9 @@
-// 课谱笔记面板（v0.1 模板）
+// 课谱笔记面板（v2 模板）
 // 真实项目里由本地笔记服务落盘；这里先做 localStorage 队列，避免课程页失去记录能力。
 (function () {
   const KEY = "syllab.notes.queue";
   const page = location.pathname.split("/").pop() || "unknown";
+  const lesson = (page.match(/^(\d{4})/) || [])[1] || "";
   const heading = (sel) => {
     const h = document.querySelector(sel);
     return h ? (h.textContent || "").trim().slice(0, 80) : "";
@@ -18,9 +19,12 @@
     orb.type = "button";
     orb.textContent = "笔记";
     orb.title = "记下此刻的疑问";
+    orb.setAttribute("aria-expanded", "false");
 
     const drawer = document.createElement("div");
     drawer.className = "notes-drawer";
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-label", "记一条笔记");
     drawer.innerHTML = `
       <h3>记一条笔记</h3>
       <textarea placeholder="哪里没看懂？先写你的话，不要等复习时再回忆。"></textarea>
@@ -30,21 +34,33 @@
       </div>`;
     const area = drawer.querySelector("textarea");
 
-    orb.addEventListener("click", () => {
-      drawer.classList.toggle("open");
-      if (drawer.classList.contains("open")) area.focus();
+    const setOpen = (open) => {
+      drawer.classList.toggle("open", open);
+      orb.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) area.focus();
+    };
+
+    orb.addEventListener("click", () => setOpen(!drawer.classList.contains("open")));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && drawer.classList.contains("open")) setOpen(false);
     });
     drawer.addEventListener("click", (e) => {
       const act = e.target.getAttribute("data-act");
-      if (act === "cancel") drawer.classList.remove("open");
+      if (act === "cancel") setOpen(false);
       if (act === "save") {
         const text = area.value.trim();
         if (!text) return;
         const list = load();
-        list.push({ ts: new Date().toISOString(), page, anchor: heading("h2"), note: text });
+        list.push({
+          ts: new Date().toISOString(),
+          lesson,
+          page,
+          anchor: heading("h2"),
+          note: text,
+        });
         save(list);
         area.value = "";
-        drawer.classList.remove("open");
+        setOpen(false);
       }
     });
 
@@ -53,7 +69,7 @@
 
     // 方便截图/演示：?notes=open 时默认展开笔记面板
     if (new URLSearchParams(location.search).get("notes") === "open") {
-      drawer.classList.add("open");
+      setOpen(true);
     }
   });
 })();

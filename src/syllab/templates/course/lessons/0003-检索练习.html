@@ -4,46 +4,197 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0003 · 练习课：用检索代替重读</title>
+<link rel="stylesheet" href="../assets/lesson.css">
 <link rel="stylesheet" href="../assets/notes-panel.css">
-<style>
-  body { max-width: 900px; margin: 0 auto; padding: 48px 22px 72px; background: #0b1020; color: #e8eefc; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.75; }
-  h1 { font-size: 32px; line-height: 1.25; }
-  h2 { margin-top: 2em; border-bottom: 1px solid #24304f; padding-bottom: .3em; }
-  .quiz { border: 1px solid #24304f; background: #0d1529; border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
-  .quiz button { margin: 4px 6px 0 0; padding: 6px 12px; border: 1px solid #3b5a80; background: transparent; color: #cfe0ff; border-radius: 8px; cursor: pointer; }
-</style>
 </head>
 <body>
-<p>课谱 · {{COURSE}}</p>
-<h1>0003 练习课：用检索代替重读</h1>
-<p>读第二遍带来的熟悉感，不等于记住了。这一课用三个小问题做检索练习。</p>
+<a class="skip" href="#main">跳到正文</a>
 
-<h2 id="prereq">前置概念</h2>
-<ul>
-  <li>0001 的课程目标</li>
-  <li>0002 的核心概念（修好后的版本）</li>
-</ul>
+<div class="page">
+<header class="mast">
+  <div class="mast-top">
+    <span><b>课谱</b> / {{COURSE}}</span>
+    <span>课 0003 · 练习</span>
+    <span>前置：0001、0002</span>
+  </div>
+  <p class="eyebrow">课 0003 · 检索练习</p>
+  <h1>用检索代替重读</h1>
+  <p class="outcome"><span class="lab">学完能做什么</span><span>能合上资料用自己的话写出一条机制，并把它变成 <b>records/</b> 里的一份记录；能用 <code>syllab notes</code> 和 <code>syllab review</code> 看到自己卡在哪。</span></p>
+  <div class="meta">
+    <span class="tag">前置：0001 课程目标</span>
+    <span class="tag">前置：0002 核心概念</span>
+    <span class="tag">产出：records 记录</span>
+    <span class="tag warn">不新增知识点</span>
+  </div>
+</header>
 
-<h2 id="mechanism">为什么检索有效</h2>
-<p>从记忆里主动取出信息，会比重复阅读留下更深的痕迹。练习要短、要即时反馈、要隔一段时间再做一次。</p>
+<main id="main">
 
-<h2 id="check">自检</h2>
-<div class="quiz" data-topic="retrieval">
-  <p>下面哪种做法更接近检索练习？</p>
-  <button data-answer="a">把课件再读一遍</button>
-  <button data-answer="b">合上资料，用自己的话写出机制</button>
-  <button data-answer="c">把老师的板书抄一遍</button>
+<section class="sec" id="prereq">
+  <h2><span class="no">01 · 前置</span>前置概念</h2>
+  <ul class="tight">
+    <li>0001 写下的课程目标：学完要能做什么、拿什么证明。</li>
+    <li>0002 的核心概念（修好之后的那一版）。</li>
+  </ul>
+</section>
+
+<section class="sec" id="conclusion">
+  <h2><span class="no">02 · 结论</span>熟悉感不等于记住了</h2>
+  <div class="keypoint">
+    <span class="kp-label">keypoint</span>
+    <p>把资料再读一遍，带来的只是「看着眼熟」；只有合上资料、从脑子里往外取，才算真的练过。</p>
+    <p>检索练习要满足三条：<em>短</em>（一次只问一件事）、<em>即时反馈</em>（答完马上看对错和原因）、<em>隔一段时间再做</em>（不集中在同一天）。</p>
+  </div>
+  <p>重读之所以舒服，是因为它不需要你付出任何提取成本；考试和干活恰恰要求提取。所以练习要故意制造「取不出来」的那一下，再马上补上答案。</p>
+</section>
+
+<section class="sec" id="figure">
+  <h2><span class="no">03 · 图</span>间隔怎么拉长</h2>
+  <p class="claim">每次都在快要忘的时候再取一次，间隔逐次拉长。</p>
+  <figure class="fig fig--flow">
+    <svg viewBox="0 0 400 150" role="img" aria-labelledby="fig1-t fig1-d">
+      <title id="fig1-t">间隔复习示意时间轴</title>
+      <desc id="fig1-d">一条时间轴上四个复习点，间隔依次为 1 天、2 天、4 天、8 天，间隔逐次拉长。</desc>
+      <line class="f-line" x1="24" y1="92" x2="376" y2="92"/>
+      <path class="f-arrow" d="M376 92 L366 87 M376 92 L366 97"/>
+      <g>
+        <circle class="f-gold" cx="56" cy="92" r="7"/>
+        <text class="f-txt" x="56" y="66" text-anchor="middle">1 天</text>
+        <text class="f-dim" x="56" y="116" text-anchor="middle">第 1 次</text>
+      </g>
+      <g>
+        <circle class="f-gold" cx="150" cy="92" r="7"/>
+        <text class="f-txt" x="150" y="66" text-anchor="middle">2 天</text>
+        <text class="f-dim" x="150" y="116" text-anchor="middle">第 2 次</text>
+      </g>
+      <g>
+        <circle class="f-gold" cx="244" cy="92" r="7"/>
+        <text class="f-txt" x="244" y="66" text-anchor="middle">4 天</text>
+        <text class="f-dim" x="244" y="116" text-anchor="middle">第 3 次</text>
+      </g>
+      <g>
+        <circle class="f-gold" cx="338" cy="92" r="7"/>
+        <text class="f-txt" x="338" y="66" text-anchor="middle">8 天</text>
+        <text class="f-dim" x="338" y="116" text-anchor="middle">第 4 次</text>
+      </g>
+      <text class="f-dim" x="24" y="26">间隔（示意）</text>
+      <text class="f-dim" x="376" y="26" text-anchor="end">每次先合上资料再答</text>
+    </svg>
+    <figcaption><b>读法：</b>圆点是一次检索练习，横轴是时间。天数是<em>示意</em>，用来说明「间隔逐次拉长」，不是硬性标准；按自己的课程节奏调。</figcaption>
+  </figure>
+</section>
+
+<section class="sec" id="formula">
+  <h2><span class="no">04 · 公式</span>间隔按倍数放大</h2>
+  <p class="claim">最简单的做法：下一次间隔 = 上一次间隔 × 一个固定倍数。</p>
+  <div class="formula">
+    <span class="f-label">间隔递增</span>
+    <span class="f-main"><var>I</var><sub>n+1</sub> = <var>I</var><sub>n</sub> × <var>k</var></span>
+    <span class="f-sub">代入算例：第一次间隔 <var>I</var><sub>1</sub> = 1 天，倍数 <var>k</var> = 2，则 <var>I</var><sub>2</sub> = 1 × 2 = 2 天，<var>I</var><sub>3</sub> = 2 × 2 = 4 天，<var>I</var><sub>4</sub> = 4 × 2 = 8 天；<b>四次练习正好覆盖 1、2、4、8 天</b>。</span>
+  </div>
+  <p class="tnote">倍数 <var>k</var> 没有唯一答案：内容越难、忘得越快，就取小一点；<var>k</var> = 1 就是每天固定复习一次。</p>
+</section>
+
+<section class="sec" id="quiz">
+  <h2><span class="no">05 · 自测</span>先答，再看反馈</h2>
+  <div class="quiz">
+    <div class="q">
+      <div class="q-head"><span class="q-num">Q1</span><span class="q-text">下面哪种做法更接近检索练习？</span></div>
+      <div class="opts">
+        <button type="button" class="opt" data-correct="false">把课件从头再读一遍</button>
+        <button type="button" class="opt" data-correct="true">合上资料，用自己的话写出机制</button>
+        <button type="button" class="opt" data-correct="false">把老师的板书照抄一遍</button>
+        <button type="button" class="opt" data-correct="false">把重点用不同颜色标出来</button>
+      </div>
+      <div class="feedback" hidden>
+        <p class="fb-ok"><b>答对了。</b>关键动作是「合上资料往外取」，不是再看一遍；抄写和划重点都还在看资料。</p>
+        <p class="fb-no" hidden><b>答错了。</b>读、抄、划重点都不需要提取；先把资料合上，写不出再回去补，这样才有练习效果。</p>
+      </div>
+    </div>
+    <div class="q">
+      <div class="q-head"><span class="q-num">Q2</span><span class="q-text">复习间隔应该怎么安排？</span></div>
+      <div class="opts">
+        <button type="button" class="opt" data-correct="false">一次学完，之后不再看</button>
+        <button type="button" class="opt" data-correct="false">每天从头到尾读一遍</button>
+        <button type="button" class="opt" data-correct="true">隔一段时间，分多次回顾</button>
+        <button type="button" class="opt" data-correct="false">考试前一天集中刷完</button>
+      </div>
+      <div class="feedback" hidden>
+        <p class="fb-ok"><b>答对了。</b>分散开、每次都重新提取，比集中一次重复更省时间也留得更久。</p>
+        <p class="fb-no" hidden><b>答错了。</b>集中重复只是把熟悉感拉满；把同样的时间分散到几次，效果更好。</p>
+      </div>
+    </div>
+    <div class="q">
+      <div class="q-head"><span class="q-num">Q3</span><span class="q-text">答错的那一题，下一步应该做什么？</span></div>
+      <div class="opts">
+        <button type="button" class="opt" data-correct="false">跳过它，先学后面的内容</button>
+        <button type="button" class="opt" data-correct="false">把题目和答案抄进笔记</button>
+        <button type="button" class="opt" data-correct="true">写清错在哪，下次什么时候再做</button>
+        <button type="button" class="opt" data-correct="false">把这一课重新生成一遍</button>
+      </div>
+      <div class="feedback" hidden>
+        <p class="fb-ok"><b>答对了。</b>记录里要写「错在哪 + 什么时候再练」，<code>syllab review</code> 汇总的正是这些句子。</p>
+        <p class="fb-no" hidden><b>答错了。</b>只抄题不写原因，下次还是会错；记录里必须写清错在哪、下次什么时候再做。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="troubleshoot">
+  <h2><span class="no">06 · 出错时怎么查</span>现象 → 根因 → 修法</h2>
+  <div class="tablewrap">
+    <table class="pit">
+      <thead>
+        <tr><th>现象</th><th>根因</th><th>修法</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="现象">review 生成的复习清单是空的</td>
+          <td data-label="根因"><code>records/</code> 里还没有任何 <code>.md</code> 记录</td>
+          <td data-label="修法">先写一份 <code>records/0003-检索练习.md</code>，再跑 <code>syllab review</code></td>
+        </tr>
+        <tr>
+          <td data-label="现象">status 的进度条一直是空的</td>
+          <td data-label="根因">记录文件名不是「四位课号 + 连字符」开头</td>
+          <td data-label="修法">改成 <code>0003-主题.md</code> 这种写法，命令才认得它属于哪一课</td>
+        </tr>
+        <tr>
+          <td data-label="现象">notes 说「还没有笔记」</td>
+          <td data-label="根因">课节页的笔记只进了浏览器队列，还没落成 <code>notes/*.jsonl</code></td>
+          <td data-label="修法">在课节页点「笔记」保存；落盘由本地笔记服务完成，模板里只有浏览器队列</td>
+        </tr>
+        <tr>
+          <td data-label="现象">notes 报「笔记 JSON 格式错误」</td>
+          <td data-label="根因"><code>notes/*.jsonl</code> 有一行不是合法 JSON</td>
+          <td data-label="修法">按提示的行号找到那一行，删掉或改回一行一个 JSON 对象</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec" id="refs">
+  <h2><span class="no">07 · 来源</span>这一课的内容从哪来</h2>
+  <ul class="refs">
+    <li><code>AGENTS.md</code> — 课程工作区对「记录」和「笔记」的硬约定。</li>
+    <li><code>src/syllab/cli.py</code> — <code>notes</code> / <code>review</code> / <code>status</code> 的实际行为，上表的现象与修法都对应其中的代码。</li>
+    <li>本课是方法练习，没有引用外部文献；图里的 1、2、4、8 天是代入算例得到的示意值，不是研究结论。</li>
+  </ul>
+  <div class="next">
+    <span class="lab">下一步</span>
+    在 <code>records/0003-检索练习.md</code> 写下三行：哪一题答错了、错在哪、下次什么时候再做；然后运行 <code>syllab review .</code>，打开生成的 <code>review.md</code> 看它有没有把这句话收进去。
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>课谱 · {{COURSE}} · 课 0003</span>
+  <span class="mono">LESSON 0003 / TEMPLATE v2</span>
+</footer>
 </div>
-<div class="quiz" data-topic="spacing">
-  <p>复习间隔应该怎么安排？</p>
-  <button data-answer="a">一次学完，之后不再看</button>
-  <button data-answer="b">隔一段时间，分多次回顾</button>
-  <button data-answer="c">每天从头读到尾</button>
-</div>
 
-<h2 id="next">下一步</h2>
-<p>在 <code>records/0003-检索练习.md</code> 写下：哪一题答错了、为什么、下次什么时候再做。</p>
-
+<script src="../assets/quiz.js" defer></script>
 <script src="../assets/notes-panel.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+/* seg7.css — 数码管（七段 LED）组件样式（assets 组件 #6）
+   配合 seg7.js 使用：段码解码器 + 动态扫描步进器。
+   颜色语义：亮 = 强调色（近似 LED 发光），灭 = 极低亮度灰。
+   深色与打印自适应。 */
+
+.seg7 { margin: 1.4rem 0; }
+.seg7 .seg7-body { display: flex; gap: 1.4rem; flex-wrap: wrap; align-items: flex-start; }
+.seg7 .seg7-fig { flex: 0 0 auto; }
+.seg7 .seg7-side { flex: 1 1 22rem; min-width: 18rem; }
+
+/* 数码管本体 */
+.seg7 svg.digit { display: block; }
+.seg7 svg.digit .off { stroke: var(--line-strong); opacity: .22; }
+.seg7 svg.digit .on  { stroke: var(--accent); }
+.seg7 svg.digit .seg-line { fill: none; stroke-width: 8; stroke-linecap: round; }
+.seg7 svg.digit .dp { fill: none; }
+.seg7 svg.digit .dp.on  { fill: var(--accent); stroke: var(--accent); }
+.seg7 svg.digit .dp.off { fill: var(--line-strong); stroke: var(--line-strong); }
+.seg7 svg.digit .tag { font-family: var(--mono); font-size: 11px; fill: var(--ink-soft); }
+
+/* 段码表 */
+table.seg-tab { width: 100%; border-collapse: collapse; font-size: .86rem; margin: .4rem 0 0; }
+table.seg-tab th, table.seg-tab td { border-bottom: 1px solid var(--line); padding: .22rem .35rem; text-align: left; }
+table.seg-tab th { color: var(--ink-soft); font-weight: 600; }
+table.seg-tab td.n { font-family: var(--mono); }
+table.seg-tab tr.hot td { color: var(--ink); }
+table.seg-tab tr.cold td { color: var(--ink-soft); }
+
+/* 值显示行 */
+.seg7 .valrow { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: baseline;
+  font-family: var(--mono); font-size: .92rem; margin: .5rem 0 .2rem; }
+.seg7 .valrow .k { color: var(--ink-soft); font-family: var(--font, inherit); font-size: .82rem; }
+
+/* 六位扫描视图 */
+.seg7 .rack { display: flex; gap: .18rem; }
+.seg7 .rack .cell { opacity: .28; }
+.seg7 .rack .cell.lit { opacity: 1; }
+.seg7 .rack .cell.lit svg.digit .on { stroke: var(--accent); }
+.seg7 .rack .pos { font-family: var(--mono); font-size: .7rem; color: var(--ink-soft); text-align: center; }
+
+.seg7 .model-note {
+  font-size: .82rem; color: var(--ink-soft); border-left: 3px solid var(--line-strong);
+  padding-left: .6rem; margin-top: .7rem;
+}
+
+/* 完整计数器效果模拟器 */
+.seg7 .ctr-rack { display: flex; gap: .15rem; margin: .25rem 0 .45rem; }
+.seg7 .ctr-rack .cell svg.digit { display: block; }
+.seg7 .ctr-grid { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; font-size: .87rem;
+  color: var(--ink-soft); margin: .35rem 0 .55rem; }
+.seg7 .ctr-grid b { font-family: var(--mono); font-size: .98rem; color: var(--accent); margin-left: .35rem; }
+.seg7 .ctr-state { font-family: var(--mono); font-size: .82rem; color: var(--ink-soft);
+  background: var(--sunk); border: 1px dashed var(--line-strong); border-radius: .3rem;
+  padding: .45rem .6rem; margin-top: .55rem; line-height: 1.65; }
+.seg7 .btnrow button.on { background: var(--accent); color: var(--card); border-color: var(--accent); font-weight: 600; }

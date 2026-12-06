@@ -2,24 +2,71 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0002 · 示例：待修的一课</title>
-<style>body{max-width:760px;margin:0 auto;padding:40px 20px;font-family:"Microsoft YaHei",sans-serif;line-height:1.7}</style>
+<link rel="stylesheet" href="../assets/lesson.css">
 </head>
 <body>
-<p>课谱 · {{COURSE}}</p>
-<h1>0002 示例：待修的一课</h1>
-<p>这一课故意留了几个问题，用来演示 <code>syllab check</code>。修好它，就是一次完整的规范练习。</p>
+<a class="skip" href="#main">跳到正文</a>
 
-<h2>前置概念</h2>
-<ul><li>0001 的课程目标</li></ul>
+<div class="page">
+<header class="mast">
+  <div class="mast-top">
+    <span><b>课谱</b> / {{COURSE}}</span>
+    <span>课 0002 · 示例</span>
+    <span>故意留了问题</span>
+  </div>
+  <p class="eyebrow">课 0002 · 待修示例</p>
+  <h1>示例：待修的一课</h1>
+  <p class="outcome"><span class="lab">学完能做什么</span><span>能看懂 <code>syllab check</code> 报的四条错误分别指向哪里，并把它们一条条改掉。这一课本身就是练习材料。</span></p>
+  <div class="meta">
+    <span class="tag">前置：0001 课程目标</span>
+    <span class="tag warn">故意不规范</span>
+  </div>
+</header>
 
-<h2>一个公式</h2>
-<p>质能方程写作 $E = mc^2$，但纯 HTML 里没有公式渲染器，读者会看到源码。</p>
+<main id="main">
 
-<h2>一个越级引用</h2>
-<p>这个结论的完整推导在第 0005 课，但你现在还没学到。</p>
+<section class="sec" id="prereq">
+  <h2><span class="no">01 · 前置</span>前置概念</h2>
+  <ul class="tight">
+    <li>0001 的课程目标与工作区约定。</li>
+  </ul>
+</section>
 
-<h2>下一步</h2>
-<p>运行 <code>syllab check .</code>，看看它报了什么。</p>
+<section class="sec" id="broken">
+  <h2><span class="no">02 · 这一课哪里不对</span>四处故意留下的问题</h2>
+  <p class="claim">这一课故意留了几个问题，用来演示 <code>syllab check</code>。修好它，就是一次完整的规范练习。</p>
+  <div class="keypoint">
+    <span class="kp-label">keypoint</span>
+    <p>规范不是靠人眼把关的：写错的地方应该由命令报出来，再由你改掉。</p>
+    <p>下面三段各留了一处问题，页脚还留了一处引用问题；跑一次 <code>syllab check .</code> 就能看到它们。</p>
+  </div>
+
+  <h3>一个公式</h3>
+  <p>质能方程写作 $E = mc^2$，但纯 HTML 里没有公式渲染器，读者会看到源码。</p>
+
+  <h3>一个越级引用</h3>
+  <p>这个结论的完整推导在第 0005 课，但你现在还没学到。</p>
+
+  <h3>缺了练习</h3>
+  <p>这一课没有检索练习块，所以学完无法自测。</p>
+</section>
+
+<section class="sec" id="next">
+  <h2><span class="no">03 · 下一步</span>跑一次检查</h2>
+  <div class="next">
+    <span class="lab">下一步</span>
+    运行 <code>syllab check .</code>，看看它报了什么；再对照 <code>AGENTS.md</code> 里的硬规则，把这一课改成全绿。
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>课谱 · {{COURSE}} · 课 0002</span>
+  <span class="mono">LESSON 0002 / BROKEN ON PURPOSE</span>
+</footer>
+</div>
 </body>
 </html>
