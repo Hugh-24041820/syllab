@@ -35,9 +35,17 @@
 
 ## 下一步
 
-1. 按 `.hermes/plans/2026-12-06_0938-syllab-v2.md` 拆 TRAE 任务卡。
-2. TRAE：真实 C51 样例（3 课）+ `plan/notes/review/lesson`。
-3. 页面与 README、60–90 秒 demo；16:30 前改帖，17:30 前重新提交 v2。
+1. 任务卡已写进 `handoff/to-trae.md`；TRAE 从任务卡 A（v2-core）和 B（真实 C51 三课）开始。
+2. 三课已定：T0 定时中断 + LED 跑马灯 / 六位数码管动态扫描 / 串口方式 1 帧格式；来源页码见任务卡。
+3. 页面与 README、45–60 秒 demo；16:30 前改帖，17:30 前重新提交 v2。
+4. 视频走 HTML/CSS 时间轴 + Playwright/ffmpeg 低风险路径；Revideo 作为高上限备选。
+
+## 研究结论（2026-12-06 子代理）
+
+- 课节骨架可直接复用 `电子课程设计\07-供电电源学习\lessons\0001-...html`；可视化资产用 `单片机学习\03-教学\assets\seg7.js` / `calc51.js`。
+- 讲解模式用 `信号系统\lessons\0002-卷积.html` 的结构：结论先行、图先于式、真实错题 pitfall。
+- 海报方向改用“元件丝印”（阻焊绿/金丝印/DIP-40）或“红绿批改”；旧深蓝渐变版式废弃。
+- 视频工具：用户说的“rea video”= Revideo（MIT）；今天首选 HTML+Playwright+ffmpeg，Revideo/Remotion 作为备选。
 
 ## 卡点
 
