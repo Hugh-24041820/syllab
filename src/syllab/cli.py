@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import re
 import shutil
 from pathlib import Path
@@ -26,12 +25,17 @@ LESSON_RE = re.compile(r"^(\d{4})-.+\.html$")
 # helpers
 # ---------------------------------------------------------------------------
 
+
 def _resolve_workspace(path: Path) -> Path:
     """Accept either the course dir or its parent; always return the course dir."""
     path = path.expanduser().resolve()
     if (path / "lessons").is_dir():
         return path
-    children = [p for p in path.iterdir() if p.is_dir() and (p / "lessons").is_dir()] if path.is_dir() else []
+    children = (
+        [p for p in path.iterdir() if p.is_dir() and (p / "lessons").is_dir()]
+        if path.is_dir()
+        else []
+    )
     if len(children) == 1:
         return children[0]
     raise typer.BadParameter(f"找不到课程工作区：{path}（需要包含 lessons/ 目录）")
@@ -70,13 +74,14 @@ def _count_notes(workspace: Path) -> int:
 # commands
 # ---------------------------------------------------------------------------
 
+
 @app.command()
 def init(
     course: str = typer.Argument(..., help="课程短名，例如 c51"),
     path: Path = typer.Option(Path("."), "--path", "-p", help="工作区父目录"),
 ) -> None:
     """建立课程工作区。"""
-    target = (path.expanduser().resolve() / f"{course}-course")
+    target = path.expanduser().resolve() / f"{course}-course"
     if target.exists():
         console.print(f"[red]目录已存在：[/red]{target}")
         raise typer.Exit(2)
@@ -142,7 +147,9 @@ def check(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -
         current = number if number is not None else index
 
         if re.search(r"\$[^$\n]{1,200}\$", html):
-            rows.append((path.name, "R1 公式残留", "错误", "正文里有 $...$ LaTeX 源码，纯文件打开不会渲染"))
+            rows.append(
+                (path.name, "R1 公式残留", "错误", "正文里有 $...$ LaTeX 源码，纯文件打开不会渲染")
+            )
             errors += 1
 
         if "notes-panel.css" not in html or "notes-panel.js" not in html:
@@ -181,7 +188,9 @@ def check(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -
     if rows:
         console.print(table)
     else:
-        console.print(Panel("全部通过：没有发现规范问题。", title="课谱 · check", border_style="green"))
+        console.print(
+            Panel("全部通过：没有发现规范问题。", title="课谱 · check", border_style="green")
+        )
 
     console.print(f"\n共 {len(lessons)} 课：{errors} 个错误，{warnings} 个提醒。")
     if errors:
@@ -210,7 +219,11 @@ def status(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
 
     recent = "还没有学习记录。"
     if records:
-        lines = [ln.strip() for ln in _read(records[-1]).splitlines() if ln.strip() and not ln.startswith("#")]
+        lines = [
+            ln.strip()
+            for ln in _read(records[-1]).splitlines()
+            if ln.strip() and not ln.startswith("#")
+        ]
         recent = "\n".join(lines[:3]) or "（记录为空）"
 
     body = Text()
@@ -273,11 +286,17 @@ footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
 <main>
 <h1>课谱 · {ws.name}</h1>
 <p class="lead">一条命令开一门课。把 AI 家教变成可检查、可复习的学习工程。</p>
-<ul>{''.join(items)}</ul>
+<ul>{"".join(items)}</ul>
 <footer>由 <code>syllab export</code> 生成 · {len(lessons)} 课</footer>
 </main></html>"""
     (target / "index.html").write_text(html, encoding="utf-8")
-    console.print(Panel(f"已导出：[bold]{target}[/bold]\n打开 {target / 'index.html'}", title="课谱 · export", border_style="green"))
+    console.print(
+        Panel(
+            f"已导出：[bold]{target}[/bold]\n打开 {target / 'index.html'}",
+            title="课谱 · export",
+            border_style="green",
+        )
+    )
 
 
 @app.command()

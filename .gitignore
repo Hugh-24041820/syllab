@@ -15,6 +15,13 @@ build/
 .env.*
 !.env.example
 
+# 双 Agent 锁（本地，不入库）
+handoff/OWNER.json
+
+# 覆盖率
+.coverage
+htmlcov/
+
 # 生成物
 site/
 .notes/

@@ -2,6 +2,10 @@
 
 > 一条命令，开一门课。把 AI 家教变成可检查、可复习、可带走的学习工程。
 
+![CI](https://github.com/Hugh-24041820/syllab/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 课谱是给「用 AI 学工科课程」的大学生做的课程学习工作流引擎。它把一次性的 AI 对话，变成有状态、可检查、可复习的学习工程。
 
 ## 它解决什么
@@ -27,10 +31,10 @@ syllab export c51        # 导出可分享的静态课程站
 ## 快速开始
 
 ```bash
-python -m venv .venv
-source .venv/Scripts/activate   # Windows Git Bash
-pip install -e ".[dev]"
-python -m syllab --help
+uv sync --python 3.11 --extra dev
+uv run syllab --help
+uv run syllab init c51
+uv run syllab check examples/c51-course
 ```
 
 ## 目录
@@ -44,6 +48,19 @@ tests/                    pytest
 handoff/                  两个 Agent 的交接单
 memory/                   跨会话记忆三件套
 ```
+
+## 开发
+
+```bash
+uv sync --python 3.11 --extra dev
+uv run pre-commit install --hook-type pre-commit --hook-type pre-push
+just check                 # ruff + pytest
+just sync trae "任务名"     # 跑 pytest 并写入 handoff/STATE.md
+```
+
+- 两个 Agent 的同步协议：`handoff/PROTOCOL.md`。
+- CI：GitHub Actions 跑 ruff + format check + pytest；`main` 必须绿。
+- 不要用全局 `python3`（3.14）；统一 `uv run`。
 
 ## 链接
 

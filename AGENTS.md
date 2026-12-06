@@ -21,10 +21,20 @@
 - 同一时间只允许一个 Agent 写 `memory/CONTEXT.md`；写完在文件顶部标时间。
 - 聊天记录不算记忆，结论必须落到 `memory/` 或 `docs/`。
 
+## 同步协议（硬约束）
+
+两个 Agent 共用同一份工作区，聊天记录不算同步。完整协议见 `handoff/PROTOCOL.md`；本文件只做入口。
+
+1. 开工：读 `handoff/STATE.md` → `handoff/to-<你的名字>.md`；跑 `just start <agent> "<task>"` 占锁。
+2. 每次重要验证：跑 `just sync <agent> "<task>"`（或 `uv run python scripts/log_run.py --agent <agent> --task "<task>" -- pytest -q`），结果自动进 `handoff/ledger.jsonl` 和 `handoff/STATE.md`。
+3. 收工：更新 `memory/CONTEXT.md`（只允许持锁 Agent 写）+ 在 `handoff/to-<另一个>.md` 追加交接；`just end <agent>`；提交并推送。
+4. 硬约束：pre-commit 拦 lint / 格式 / 大文件 / 私钥；pre-push 拦测试失败；CI 在 push/PR 上跑 ruff + pytest；`main` 必须绿。
+5. 不要把“我记得”当同步；结论必须落到 `memory/`、`handoff/` 或 `docs/`。
+
 ## 硬约束
 
 - 不提交 `.env`、密钥、个人信息；作品页不出现手机号/学号/宿舍号。
 - 不编造命令输出、测试结果、用户数据；跑不通就写「未验证」。
-- 提交前至少跑：`python -m syllab --help`、`python -m pytest`（有测试时）。
+- 提交前至少跑：`uv run syllab --help`、`just sync <agent> "<task>"`（有测试时）；至少留一条真实命令输出。
 - Git：`main` 稳定；功能分支 `trae/<name>`；提交信息 `feat|fix|docs|test|chore: ...`。
 - 课程样例用真实材料，脱敏后入库；没有来源的数字不写。

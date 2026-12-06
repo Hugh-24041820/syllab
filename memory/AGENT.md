@@ -53,8 +53,10 @@
 
 - `main` 保持可运行；功能分支 `trae/<name>` 或 `hermes/<name>`。
 - 提交信息：`feat: ...` / `fix: ...` / `docs: ...` / `test: ...` / `chore: ...`。
-- 提交前：`python -m syllab --help`、`python -m pytest`；至少有一条真实命令输出。
+- 提交前：`uv run syllab --help`、`just sync <agent> "<task>"`；至少有一条真实命令输出。
 - 两个 Agent 不同时改同一文件；交接单写清“做到哪 / 下一步 / 验收”。
+- 同步协议：开工读 `handoff/STATE.md` + `handoff/to-<agent>.md`；用 `just start` 占锁；收工写 `memory/CONTEXT.md` + `handoff/to-<other>.md` + `just end`。
+- 重要测试用 `uv run python scripts/log_run.py ... -- pytest -q` 落 ledger；pre-push 测试失败禁止推送。
 - 不改写别人的提交历史；不 force push `main`。
 
 ## 7. 禁止
