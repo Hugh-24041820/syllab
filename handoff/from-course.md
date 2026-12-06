@@ -155,3 +155,11 @@
 - 集成时保留 `examples/broken-course`，不要把它合并进好样例。
 - 若后续修改 `src/syllab/cli.py` 的导出行为，请重跑本交接中的三条验收命令。
 - 本会话没有修改 `docs/**`、`src/**`、`tests/**`、`memory/**` 或 `handoff/to-*.md`。
+
+## 2026-12-06 15:10 · Hermes 集成检查
+
+- `uv run syllab check examples/c51-course`：0 errors，exit 0。
+- `uv run syllab check examples/broken-course`：4 errors，exit 1。
+- 三张 1920×1080 截图已核对尺寸与画面，可用于视频素材。
+- `plan` / `lesson` 原先只解析列表式 `syllabus.md`，已由 Hermes 兼容表格写法；本课程无需改格式。
+- 已知边界：示例课节用 `examples/c51-course/assets/lesson.css + lesson.js`，与模板 v2 的 `lesson.css + quiz.js` 是两套；D 在 README 里分开写。

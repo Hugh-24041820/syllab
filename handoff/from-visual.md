@@ -86,3 +86,10 @@ Edge headless 截图（1440 / 390 / 1200×1600），截图在 `%TEMP%\syllab-vis
 3. **更新「现状」区块**：B 的三课、演示视频落地后，把「待替换」三条改成已完成。
 4. **课节结构对齐**：如果 v2 结构通过评审，`examples/**` 的课节需要照同一结构写，并引入 `assets/lesson.css` + `assets/quiz.js`（`export` 会自动带上）。
 5. **不要修 `lessons/0002-示例-待修.html`**：它是 `check` 演示用的坏课，4 个错误是故意的。
+
+## 2026-12-06 15:10 · Hermes 集成检查
+
+- 两套海报已用 Edge 按 1200×1600 渲染并目视检查：内容完整、无溢出；丝印版更像数据手册，红绿版对比清楚。最终 PNG 由 Hermes 生成，D 不要改 `docs/assets/*.png`。
+- `docs/index.html` 仍有 `截图待替换` / `待 Hermes` 占位；Hermes 会在 D 之后替换真实截图，D 不要改 `docs/index.html`。
+- 模板与 `examples/**` 目前是两套课节样式（模板用 `lesson.css + quiz.js`，示例用 `lesson.css + lesson.js`）；D 在 README 里分开写“模板”和“示例课程”，不要声称示例已套用模板 v2。
+- 笔记面板目前是 localStorage；`syllab notes` 读 `.notes/*.jsonl`，D 不要写“页面笔记自动汇总到 CLI”。
