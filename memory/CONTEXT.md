@@ -21,7 +21,7 @@
 
 - 赛道：系统赛道；形态：CLI + HTML + 单屏 TUI + Agent 适配。
 - v2：真实 C51 三课（T0 跑马灯 / 六位数码管 / 串口帧）+ 4 个命令 + 模板/落地页/海报 + README。
-- 海报：丝印版与红绿版都保留，最终择一；视频走 HTML/CSS + Playwright + ffmpeg。
+- 海报：丝印版定稿；红绿版保留备选；视频走 HTML/CSS + Playwright + ffmpeg。
 
 ## 已完成
 
