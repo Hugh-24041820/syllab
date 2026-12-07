@@ -148,6 +148,12 @@ td.lv.warn{color:var(--mark)}
 
 /* ---------- 截图 ---------- */
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+/* ---------- 宣传片 ---------- */
+.video-frame{margin:0;border:1px solid var(--line-strong);background:var(--code-bg)}
+.video-frame video{display:block;width:100%;height:auto;max-height:72vh;background:#000}
+.video-frame figcaption{padding:10px 12px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--ink-2);background:var(--paper)}
+.video-frame figcaption b{color:var(--ink);font-weight:600}
+.nowrap{white-space:nowrap}
 
 /* ---------- 现状 ---------- */
 .now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
@@ -210,6 +216,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       课谱 <small>SYLLAB</small>
     </a>
     <nav class="nav">
+      <a href="#video">宣传片</a>
       <a href="#evidence">证据</a>
       <a href="#rules">check 规则</a>
       <a href="#route">路线</a>
@@ -245,10 +252,27 @@ footer .mono{font-size:11px;letter-spacing:.06em}
     </figure>
   </section>
 
+  <section id="video">
+    <div class="sec-head">
+      <div>
+        <span class="no">01 · 宣传片</span>
+        <h2>60 秒，看完课谱怎么工作</h2>
+      </div>
+      <p>从资料散在微信、飞书、Notion、ChatGPT、Claude、语雀、<span class="nowrap">学习通</span>，到一条命令开一门课。1080p，无配音。</p>
+    </div>
+    <figure class="video-frame">
+      <video controls preload="metadata" poster="assets/video/syllab-promo-poster.jpg" playsinline>
+        <source src="assets/video/syllab-promo.mp4" type="video/mp4">
+        你的浏览器不支持 video 标签；<a href="assets/video/syllab-promo.mp4">下载 60 秒宣传片</a>。
+      </video>
+      <figcaption><b>课谱宣传片：</b>七个应用界面 → 一条命令开课 → 公式、练习、笔记 → 4 处错误到 0 项报错 → 课程可打包。BGM 仅用于校园赛事评审。</figcaption>
+    </figure>
+  </section>
+
   <section id="evidence">
     <div class="sec-head">
       <div>
-        <span class="no">01 · 证据仪表盘</span>
+        <span class="no">02 · 证据仪表盘</span>
         <h2>用真实运行结果说话</h2>
       </div>
       <p>下面的数字来自本地实跑：<code>syllab init</code> 建模板工作区，再对 <code>examples/broken-course</code> 与 <code>examples/c51-course</code> 跑 <code>check</code>。</p>
@@ -320,7 +344,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   <section id="rules">
     <div class="sec-head">
       <div>
-        <span class="no">02 · check 规则</span>
+        <span class="no">03 · check 规则</span>
         <h2>教学规范变成会报错的命令</h2>
       </div>
       <p>规则先做确定性检查；模型可以给建议，但不能决定「通过 / 不通过」。</p>
@@ -375,7 +399,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   <section id="route">
     <div class="sec-head">
       <div>
-        <span class="no">03 · 路线</span>
+        <span class="no">04 · 路线</span>
         <h2>一条命令，管一段学习</h2>
       </div>
       <p>CLI 不绑模型：<code>lesson</code> 默认只输出生成提示词，交给 TRAE / Hermes 之类的 agent 去写内容。</p>
@@ -395,7 +419,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   <section id="shots">
     <div class="sec-head">
       <div>
-        <span class="no">04 · 截图</span>
+        <span class="no">05 · 截图</span>
         <h2>产物长什么样</h2>
       </div>
       <p>三张图来自真实 C51 样例与本地命令输出；点击图片原位放大，再点一次关闭。</p>
@@ -425,7 +449,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   <section id="now">
     <div class="sec-head">
       <div>
-        <span class="no">05 · 现状</span>
+        <span class="no">06 · 现状</span>
         <h2>现在做到哪，哪些还没做</h2>
       </div>
       <p>如实写：能跑什么、不能跑什么，不把占位说成完成。</p>

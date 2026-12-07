@@ -176,6 +176,7 @@ just sync trae "任务名"     # 跑 pytest 并写入 handoff/STATE.md
 
 - GitHub：<https://github.com/Hugh-24041820/syllab>
 - 演示站（持续更新）：<https://hugh-24041820.github.io/syllab/>
+- 60 秒宣传片：<https://hugh-24041820.github.io/syllab/#video>
 - 社区帖：<https://forum.trae.cn/t/topic/609348>
 - 青空计划作品页：<https://hackathon.xkosmos.cn/w/57abf8fc-7938-4185-92aa-1aad37d6c1f2>
 - 赛事：青空计划 · 系统赛道
