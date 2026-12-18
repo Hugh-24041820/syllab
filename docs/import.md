@@ -37,8 +37,9 @@
 
 - `resources/raw/<原文件名>`：原样复制，字节不变（sha256 与源文件一致）。
   - 同名已存在且 sha256 相同 → 跳过（幂等，不复制）。
-  - 同名但 sha256 不同 → 新文件存 `<stem>.<sha8><suffix>`（如 `课件.a1b2c3d4.pdf`），不改旧文件；登记新行。
+  - 同名但 sha256 不同 → 新文件存 `<stem>.<sha8><suffix>`（如 `课件.a1b2c3d4.pdf`），不改旧文件；登记新行。**例外**：旧行为 `待处理` / `需 OCR` 时按 §6「同名修复」原地更新旧行。
 - `resources/md/<stem>.md`：UTF-8；同一 source 重跑可覆盖（内容由管线确定性生成）。
+  - **md 名冲突**（不同扩展名同 stem，如 `stemcol.md` + `stemcol.txt`）：先到者占 `<stem>.md`，冲突者改写 `<stem>.<ext>.md`（如 `stemcol.txt.md`）；仍冲突则用 `<stem>.<sha8>.md`。`--json` 的 `md` 字段给实际路径。
 - 每个 md 第一行写溯源注释（普通 HTML 注释，纯文本可读）：
 
 ```html
@@ -46,6 +47,7 @@
 ```
 
 - 输入：一个或多个文件 / 目录；目录递归全部子目录，按路径排序（确定性顺序）。
+  - **跳过工作区受管路径**：`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 下的文件，以及根目录的 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`（输入是工作区本身也不误导入）。过滤后没有可导入文件 → 退出码 2，提示「没有可导入的文件」。
   - `resources/raw/` 里已有的 `.md` 不重复导入（已登记来源则跳过）。
 
 ## 3. `RESOURCES.md` schema v2
@@ -63,9 +65,9 @@
   - **转换工具+版本**：如 `pymupdf 1.24.10`、`MinerU 2.1.0`、`pandoc 3.10.1`、`python-pptx 1.0.2`、`antiword 0.37`、`markitdown 0.1.2`、`内置`（md/html/txt）、`—`（未转换）
   - **状态**（只用这三个词）：`已转换` / `待处理` / `需 OCR`
   - **用途**：默认 `待补充`；用户手改后 `import` 不覆盖
-  - **SHA-256**：原件 64 位小写；与「来源」联合唯一（幂等键）
+  - **SHA-256**：原件 64 位小写；**全局唯一**（幂等键：同一 SHA-256 只登记一行）
 - 状态词定义：
-  - `已转换`：`resources/md/<stem>.md` 已写出、非空、不是二进制
+  - `已转换`：`resources/md/<…>.md` 已写出（文件名按 §2 冲突规则）、非空、不是二进制
   - `需 OCR`：PDF 判定无文本层（扫描件），但本机没有可用 OCR 工具，或 `--offline` 下不跑 OCR
   - `待处理`：不支持格式、坏文件、转换异常（报告里写原因）
 
@@ -113,16 +115,18 @@ $env:SYLLAB_ANTIWORD = 'C:\Program Files\Git\mingw64\bin\antiword.exe'
 
 ## 5. `--offline` 与 LLM 兜底
 
-- `--offline`：完全不调用模型与网络；未知 / 损坏 → `待处理`。
+- `--offline`：完全不调用模型与网络；未知 / 损坏 → `待处理`；**扫描 PDF 无文本层也不调用 MinerU OCR，直接 `需 OCR`**（reason 写明 `--offline` 跳过 OCR）。
 - 默认（不带 `--offline`）：只有「未知 / 损坏」项才考虑 LLM 兜底**建议**（类型判断或修复建议），写进报告，**不改正文、不改状态词**；没配 LLM 环境变量时等同 `--offline`。
 - 禁止：LLM 改写正文、LLM 输出当原文写入 md。
 
 ## 6. 幂等与并发
 
-- 幂等键：**SHA-256 哈希值**（`来源` = `resources/raw/<file>`）。重复跑：
-  - raw 已存在同 hash → 不复制；导入表已有该行且 `已转换` → 跳过，不改行
+- 幂等键：**SHA-256 哈希值（全局唯一）**。重复跑：
+  - raw 已存在同 hash → 不复制；导入表已有同 hash 行且 `已转换` → 跳过，不改行
+  - 同 hash 但**不同文件名** → 同样跳过：不复制、不新增行，输出提示「与已登记来源 `resources/raw/<已有文件名>` 同内容（跳过）」
   - `已转换` 但 md 被删 → 重新转换并更新行（不新增）
   - 上次 `待处理` / `需 OCR` → 重试（原地更新该行，不新增）
+  - **同名新内容（SHA-256 变了）**：旧行状态为 `待处理` / `需 OCR` → **同名修复**：旧 raw 改名归档为 `<stem>.<旧sha8>.<ext>`，新 raw 用原名，**原地更新旧行**（SHA-256 / 类型 / 工具 / 状态重写，不新增行）；旧行已 `已转换` → 按新版本：新 raw 存 `<stem>.<sha8><ext>`，登记新行（旧文件、旧行保留）。
 - 写 `RESOURCES.md`：临时文件 + `os.replace` 原子替换；锁文件 `RESOURCES.md.lock`（拿不到锁等待 ≤ 5 秒，仍拿不到 → 退出码 2 并提示）。
 
 ## 7. 输出与退出码
@@ -178,3 +182,7 @@ $env:SYLLAB_ANTIWORD = 'C:\Program Files\Git\mingw64\bin\antiword.exe'
 - 文本层阈值 40 字符 / 页
 - LLM 兜底默认关（配置后才启用且只出建议）
 - OCR 用 MinerU；本机没有就标 `需 OCR`，不自动装
+- 同内容不同文件名：全局按 SHA-256 去重（跳过并提示已有来源）
+- md 名冲突：`<stem>.<ext>.md` / `<stem>.<sha8>.md`
+- 输入含工作区受管路径时跳过；过滤后为空 → exit 2
+- 同名新内容：旧行 `待处理` / `需 OCR` → 原地更新（同名修复）；旧行 `已转换` → 新 raw + 新行
