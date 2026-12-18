@@ -45,6 +45,7 @@
 
 ### Changed
 
+- `src/syllab/mcp_server.py` 声明式重构（P3-3）：用 `_ToolSpec` 注册表统一收敛 4 个工具的定义、校验与 CLI 参数映射，`tools/list` 返回深拷贝防外部就地修改；`resources/list` 与 `resources/read` 复用 `_resolve_resource_path` 做工作区边界校验（防符号链接逃逸）；`resources/read` 内部异常改返回标准 JSON-RPC `-32603`；移除 `serve()` 冗余首行 BOM 逻辑；README / 验证技能 / 功能地图同步测试数 292 → 319、覆盖率 85% → 87%，`tests/test_mcp_server.py` 49 → 76 例。
 - README / 验证手册 / 验证技能 / 功能地图同步断言数 25 → 26、测试数 289 → 292；README「MCP 接入（stdio）」小节补 `init` 生成的 `.mcp.json` 与 `docs/mcp-connect.md` 链接，「快速开始」的 `init` 说明补工作区根带 `.mcp.json`。
 - README / 落地页 / 验证手册 / 验证技能 / 功能地图 / 项目规则同步命令数 14 → 15、断言数 24 → 25、测试数 240 → 289；README 新增「MCP 接入（stdio）」小节（4 工具表 + 4 资源 + 宿主 `mcpServers` 配置片段）与限制段「MCP 只做 stdio」；`docs/index.html` 把 `mcp` 从「还没做」移到已验证。
 - README / 落地页 / 验证手册 / 验证技能 / 功能地图同步命令数 13 → 14、断言数 23 → 24、测试数 205 → 232；README 新增「直连模式（可选）」小节与环境变量表，限制段「不接 LLM API」改写为「默认 + 可选 `chat`」；`docs/index.html` 把直连模式与换模型防呆从「还没做」移到已验证。
@@ -58,6 +59,7 @@
 
 ### Fixed
 
+- `syllab mcp` 协议与 Windows 传输边界修复（P3-3）：`stdout` 显式 `reconfigure(encoding="utf-8", newline="\n")` 固定 LF 帧（避免 Windows 默认 CRLF）；`stderr` 提前切 UTF-8；新增 `handle_raw_line` / `serve_stdio` 从二进制 stdin 逐行解码，坏 UTF-8 字节返回 `-32700` 而不再崩退出 1；`_write_response` 捕获 `BrokenPipeError` 与 `OSError(EPIPE/EINVAL)` 避免断管 Traceback；JSON-RPC 严格校验 `jsonrpc == "2.0"`、非法 `id`（布尔/对象/数组/非有限数）返回 `-32600`、非对象 `params` 返回 `-32602`、拒绝非标准 `NaN`/`Infinity`（`-32700` + `allow_nan=False`）；`mcp_server` 与 `cli.lesson` 课号正则由 `\d{4}` 收紧为 ASCII `[0-9]{4}`；`src/syllab/__init__.py` `__version__` 从 `0.1.0` 同步到 `0.2.0`；修正 `docs/mcp-connect.md` 错字「三步步」与排障/安全措辞、`README.md` 的 `syllab lesson 0002 <工作区>` 参数顺序、受管根文件补 `.mcp.json` 与目录说明。
 - 页面笔记面板连不上本地服务时不再无提示：保存失败会把笔记推进队列并显示「已暂存本机（未同步）」，抽屉底部给出队列条数与「导出 JSONL」入口，下次载入自动 flush。
 - `--offline` 真正屏蔽 MinerU：`importers.convert(path, *, offline=False)` 与 `pdf.convert` 透传 `offline`，无文本层的扫描 PDF 直接 `需 OCR`（reason 写明 `--offline` 跳过 OCR），不查找也不执行 MinerU。
 - `syllab import` 跳过工作区受管路径（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`），过滤后为空时打印「没有可导入的文件」并 exit 2，输入工作区本身不再把工程文件导进 `resources/raw/`。

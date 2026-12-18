@@ -89,10 +89,10 @@ Windows PowerShell 下等价写法是把两行 JSON 作为字符串数组管道�
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 退出码 2 | 工作区无效：路径不存在，或没有 `lessons/` | 报错在 stderr；改用 `<课程目录>-course` 这一层 |
+| 退出码 2 | 工作区无效：路径不存在，或不含 `lessons/`（也不属于只含单个课程子目录的父目录） | 报错在 stderr；改用 `<课程目录>-course` 这一层 |
 | 宿主里 0 个工具 | 宿主没读到这份 `.mcp.json`，或不是从工作区根启动 | 检查宿主配置位置；或把 `.` 换成绝对路径 |
 | 宿主报 command not found | GUI 启动的宿主 PATH 与终端不同 | `command` 写绝对路径，或退回第 1 节的 `uv run --directory` 写法 |
-| 工具能列但调用报错 | 工作区指错或课号不存在 | `syllab_lesson` 的 `lesson` 必填 4 位课号，如 `"0002"` |
+| 工具能列但调用报错 | 课号不存在、工作区缺 `syllabus.md`，或启动后目录被改动 | `syllab_lesson` 的 `lesson` 必填 4 位 ASCII 数字课号，如 `"0002"` |
 
 **兜底：** `SYLLAB_WORKSPACE` 环境变量可以代替位置参数，适合把同一段配置复用到多个工作区。
 
@@ -100,8 +100,8 @@ Windows PowerShell 下等价写法是把两行 JSON 作为字符串数组管道�
 
 - 4 个工具都是**只读等价**：`syllab_check` / `syllab_status` / `syllab_lesson` 只打印等价 CLI 的输出，`syllab_handoff` 走 `--stdout`、**不写** `handoff.md`。
 - resources 只读固定的 4 个文件，不列目录、不写盘。
-- 服务是本机 stdio 子进程：不开端口、不联网。课谱里唯一会联网的仍是可选的 `syllab chat`。
-- `isError` 对应等价 CLI 的退出码：`syllab_check` 在有规范错误时是 `true`，那是「检查不通过」，不是服务崩了。
+- 服务是本机 stdio 子进程：不开端口、不主动联网。课谱里唯一会直接调用 LLM API 的仍是可选的 `syllab chat`。
+- `isError` 对应等价 CLI 的退出码：`syllab_check` 在有规范错误时是 `true`，那是「检查不通过」，不是服务崩了。如果宿主环境透传了 `FORCE_COLOR=1` 导致工具文本含 ANSI 转义码，可在配置 `env` 中加 `"NO_COLOR": "1"`。
 
 ## 6. S4 验收：宿主结果与终端一致
 
@@ -109,4 +109,4 @@ Windows PowerShell 下等价写法是把两行 JSON 作为字符串数组管道�
 2. 终端跑 `syllab check <工作区>`，把两边输出逐行对照——应当一致（`isError` 对应退出码非 0）。
 3. 再让宿主调 `syllab_handoff`，结果应以 `# 交接包` 开头（与 `syllab handoff <工作区> --stdout` 相同）。
 
-三步步都对照过，才算「宿主接入可用」；只看到工具列表不算。
+三步都对照过，才算「宿主接入可用」；只看到工具列表不算。

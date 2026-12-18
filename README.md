@@ -49,7 +49,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 退出码：0 成功，1 有错误（`import` 为有 `待处理` / `需 OCR`，`doctor` 为有必需项缺失，`setup` 为安装失败），2 用法错误。
 
-`syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`、`handoff.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
+`syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`、`handoff.md`、`.mcp.json`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
 验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` / `handoff` / `chat` / `mcp` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
@@ -91,7 +91,7 @@ REPL 命令：`/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同�
 |---|---|---|---|
 | `syllab_check` | `{}` | `syllab check <工作区>` | 命令输出文本；`isError` 跟退出码（有错误 = `true`） |
 | `syllab_status` | `{}` | `syllab status <工作区>` | 学习台输出 |
-| `syllab_lesson` | `{"lesson":"0002"}`（必填 4 位课号） | `syllab lesson <工作区> 0002` | 教学提示词；缺参 / 多余字段 / 坏课号 → `isError:true` 中文说明 |
+| `syllab_lesson` | `{"lesson":"0002"}`（必填 4 位课号） | `syllab lesson 0002 <工作区>` | 教学提示词；缺参 / 多余字段 / 坏课号 → `isError:true` 中文说明 |
 | `syllab_handoff` | `{}` | `syllab handoff <工作区> --stdout` | `handoff.md` 全文（不写盘） |
 
 只读资源（`resources/list` 只列存在的固定文件，`resources/read` 读全文）：`syllab://workspace/AGENTS.md`、`syllab://workspace/MISSION.md`、`syllab://workspace/syllabus.md`、`syllab://workspace/handoff.md`（已生成时）。未知工具 / 未知资源返回 RPC error `-32602`；坏 JSON `-32700`、非法请求 `-32600`、未知方法 `-32601`；通知不回复；`ping` 返回 `{}`。
@@ -182,7 +182,7 @@ $ uv run syllab check examples/c51-course
 - 15 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除；`mcp` 用 stdio 把 4 个只读工具与 4 个只读资源接给 MCP 宿主。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 292 例（本机没有 PATH 上的 antiword 时 291 passed、1 例跳过），覆盖率 85%；`just verify` 26/26 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2、chat 未配置、mcp stdio 与 init 的 `.mcp.json` 断言）。
+- 测试：`uv run pytest -q` 319 例（本机 PATH 无 antiword 与无符号链接权限时 317 passed、2 例跳过），覆盖率 87%；`just verify` 26/26 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2、chat 未配置、mcp stdio 与 init 的 `.mcp.json` 断言）。
 
 ## 限制
 
@@ -210,7 +210,7 @@ $ uv run syllab check examples/c51-course
 ## 目录
 
 ```text
-src/syllab/                   CLI 源码；一个命令一个模块
+src/syllab/                   CLI 与核心模块源码（importers/ 为摄取适配器）
 src/syllab/templates/course/  init 复制到新工作区的课程模板（v2）
 examples/c51-course/          3 课真实 C51 样例
 examples/broken-course/       check 演示用坏样例（4 个错误是故意的）
