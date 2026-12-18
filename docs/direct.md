@@ -54,13 +54,14 @@
 - `record_input() -> None`：`input_since_switch = True`（一旦有新输入，切回不再解除；继续切别的模型仍 `warning`）。
 - `state() -> dict`：`{"current": …, "previous": …, "alert": bool, "input_since_switch": bool}`。
 - 语义：窗口内切模型 → 告警；未输入新内容就切回 → 解除；有输入后再切回 → 仍告警（`warning`）；防呆只作用于直连模式（外部 Agent 不监控模型切换）。
+- 典型流程（对应 §4 用例）：`A → /model B` 得 `warning`；① 未发新输入就 `/model A` → `cleared`；② `/model B` 后**发过任意一条输入**再 `/model A` → 仍 `warning`（有输入后切回不解除；规则 3 会把 `input_since_switch` 重置为 False，但这次切换本身按 `warning` 处理）。
 
 ## 4. 验收与测试
 
 - `tests/test_model_guard.py`：`none` / `warning` / `cleared` 三事件；有输入后切回不再 `cleared`（返回 `warning`）；`state()` 字段；初始 `alert=False`。
 - `tests/test_chat.py`（typer `CliRunner` + monkeypatch 请求函数，**不真联网**）：
   - 未配置（清掉 env）→ exit 2、输出含缺的变量名与「handoff」；
-  - 配置后：`/help`、`/handoff`、`/model`（当前/上一/告警）打印；`/model other` → 告警行；紧接着 `/model <原>` → 「告警解除」行；发一条输入后再 `/model other` 再 `/model <原>` → 仍告警；
+  - 配置后：`/help`、`/handoff`、`/model`（当前/上一/告警）打印；`/model other` → 告警行；紧接着 `/model <原>` → 「告警解除」行；再 `/model other` → 发一条输入 → `/model <原>` → 仍告警（有输入后切回不解除）；
   - 普通输入 → 请求体含 system（handoff 内容）与 user 文本、打印回答；API 失败 → 中文提示且进程不崩；
   - `/exit`（与 EOF）→ exit 0；`--model` 覆盖 `SYLLAB_MODEL`。
 - `scripts/verify.py`：`COMMANDS` 加 `chat`（断言名「help 列出 14 个命令」）；加断言：清掉 `SYLLAB_API_*` 后跑 `chat examples/c51-course` → exit 2 且输出含「未配置」。
