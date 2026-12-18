@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import http.client
 import importlib.metadata
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -1302,13 +1304,18 @@ def _chat_config(model_override: str | None) -> _ChatConfig | None:
     timeout = _DEFAULT_TIMEOUT
     if timeout_text:
         try:
-            timeout = float(timeout_text)
+            parsed = float(timeout_text)
+            if not math.isfinite(parsed) or parsed <= 0:
+                raise ValueError("timeout must be finite and positive")
+            timeout = parsed
         except ValueError:
-            typer.echo(f"SYLLAB_TIMEOUT={timeout_text} 不是数字，按默认 {_DEFAULT_TIMEOUT:g} 秒。")
+            typer.echo(
+                f"SYLLAB_TIMEOUT={timeout_text} 不是有限正数，按默认 {_DEFAULT_TIMEOUT:g} 秒。"
+            )
     return _ChatConfig(
         api_base=os.environ["SYLLAB_API_BASE"].strip(),
         api_key=os.environ["SYLLAB_API_KEY"].strip(),
-        model=(model_override or os.environ["SYLLAB_MODEL"]).strip(),
+        model=(model_override or "").strip() or os.environ["SYLLAB_MODEL"].strip(),
         timeout=timeout,
     )
 
@@ -1317,16 +1324,16 @@ def _chat_post(config: _ChatConfig, model: str, messages: list[dict[str, str]]) 
     """POST {base}/chat/completions（非流式）；失败抛 `_ChatError`（中文原因）。"""
     url = config.api_base.rstrip("/") + "/chat/completions"
     body = json.dumps({"model": model, "messages": messages}, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=body,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {config.api_key}",
-            "Content-Type": "application/json",
-        },
-    )
     try:
+        request = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {config.api_key}",
+                "Content-Type": "application/json",
+            },
+        )
         with urllib.request.urlopen(request, timeout=config.timeout) as response:
             status = int(getattr(response, "status", 200))
             raw = response.read()
@@ -1337,7 +1344,7 @@ def _chat_post(config: _ChatConfig, model: str, messages: list[dict[str, str]]) 
         raise _ChatError(
             f"请求超时（{config.timeout:g} 秒），检查网络或调大 SYLLAB_TIMEOUT。"
         ) from exc
-    except OSError as exc:
+    except (OSError, http.client.HTTPException, ValueError) as exc:
         raise _ChatError(f"网络错误：{_mask_key(str(exc), config.api_key)}") from exc
     if status != 200:
         raise _ChatError(f"接口返回 {status}：检查 SYLLAB_API_BASE 与 key 权限。")
@@ -1432,7 +1439,11 @@ def chat(
             continue
         parts = text.split(maxsplit=1)
         if parts[0] == "/model":
-            _chat_model_line(guard, parts[1].strip() if len(parts) > 1 else "")
+            model_arg = parts[1].strip() if len(parts) > 1 else ""
+            if model_arg and any(ch.isspace() for ch in model_arg):
+                console.print("用法：/model [名字]（模型名不能包含空格）", soft_wrap=True)
+                continue
+            _chat_model_line(guard, model_arg)
             continue
         guard.record_input()
         messages = [

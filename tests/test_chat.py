@@ -6,6 +6,7 @@ HTTP 细节用假的 `urllib.request.urlopen`。
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 from pathlib import Path
@@ -269,6 +270,7 @@ def test_chat_post_builds_openai_compatible_request(
     seen: dict[str, Any] = {}
 
     def fake_urlopen(request: Any, timeout: float | None = None) -> FakeResponse:
+        seen["method"] = request.get_method()
         seen["url"] = request.full_url
         seen["headers"] = dict(request.header_items())
         seen["body"] = json.loads(request.data.decode("utf-8"))
@@ -286,9 +288,12 @@ def test_chat_post_builds_openai_compatible_request(
         [{"role": "user", "content": "你好"}],
     )
     assert answer == "好"
+    assert seen["method"] == "POST"
     assert seen["url"] == "https://api.example.com/v1/chat/completions"
     assert seen["headers"]["Authorization"] == f"Bearer {KEY}"
+    assert seen["headers"]["Content-type"] == "application/json"
     assert seen["body"] == {"model": "m", "messages": [{"role": "user", "content": "你好"}]}
+    assert "stream" not in seen["body"]
     assert seen["timeout"] == 60.0
 
 
@@ -350,3 +355,74 @@ def test_chat_empty_line_is_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     result = runner.invoke(app, ["chat", str(ws)], input="\n   \n/exit\n")
     assert result.exit_code == 0
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("15", 15.0), ("abc", 60.0), ("0", 60.0), ("-5", 60.0), ("nan", 60.0), ("inf", 60.0)],
+)
+def test_chat_timeout_env_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raw: str, expected: float
+) -> None:
+    set_env(monkeypatch)
+    monkeypatch.setenv("SYLLAB_TIMEOUT", raw)
+    ws = make_course(tmp_path)
+    seen: list[float | None] = []
+
+    def fake_urlopen(request: Any, timeout: float | None = None) -> FakeResponse:
+        seen.append(timeout)
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": "好"}}]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = runner.invoke(app, ["chat", str(ws)], input="你好\n/exit\n")
+    assert result.exit_code == 0
+    assert seen == [expected]
+
+
+def test_chat_model_rejects_spaces_and_blank_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_env(monkeypatch)
+    ws = make_course(tmp_path)
+    result = runner.invoke(
+        app, ["chat", str(ws), "--model", "   "], input="/model a b\n/model\n/exit\n"
+    )
+    assert result.exit_code == 0
+    assert "不能包含空格" in result.output
+    assert "当前模型：deepseek-chat；上一个模型：—；告警：无" in result.output
+
+
+def test_chat_post_handles_urlerror_bad_url_http_exc_and_bad_shape(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_env(monkeypatch)
+    ws = make_course(tmp_path)
+    errors: list[Exception] = [
+        urllib.error.URLError(f"auth failed {KEY}"),
+        http.client.BadStatusLine("BAD"),
+        http.client.IncompleteRead(b"part"),
+    ]
+    for exc in errors:
+
+        def boom(request: Any, timeout: float | None = None, _exc: Exception = exc) -> FakeResponse:
+            raise _exc
+
+        monkeypatch.setattr("urllib.request.urlopen", boom)
+        result = runner.invoke(app, ["chat", str(ws)], input="你好\n/exit\n")
+        assert result.exit_code == 0
+        assert "网络错误" in result.output
+        assert KEY not in result.output
+
+    monkeypatch.setenv("SYLLAB_API_BASE", "not-a-url")
+    result = runner.invoke(app, ["chat", str(ws)], input="你好\n/exit\n")
+    assert result.exit_code == 0
+    assert "网络错误" in result.output
+
+    monkeypatch.setenv("SYLLAB_API_BASE", "https://api.example.com/v1")
+    for raw in (b'{"choices":[]}', b'{"choices":[{"message":{"content":"   "}}]}'):
+        monkeypatch.setattr(
+            "urllib.request.urlopen", lambda req, timeout=None, _r=raw: FakeResponse(_r)
+        )
+        result = runner.invoke(app, ["chat", str(ws)], input="你好\n/exit\n")
+        assert result.exit_code == 0
+        assert "响应" in result.output
