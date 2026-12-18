@@ -993,7 +993,7 @@ def lesson(
     workspace: Path = typer.Argument(Path("."), help="课程工作区"),
 ) -> None:
     """输出一课的生成提示词，不写入任何文件。"""
-    if not re.fullmatch(r"\d{4}", number):
+    if not re.fullmatch(r"[0-9]{4}", number):
         console.print("[red]课号必须是 4 位数字，例如 0002。[/red]")
         raise typer.Exit(2)
     ws = _resolve_workspace(workspace)
@@ -1271,6 +1271,10 @@ def mcp(
     ),
 ) -> None:
     """启动 stdio MCP 服务：check/status/lesson/handoff 暴露为 tools。"""
+    stderr_reconfigure = getattr(sys.stderr, "reconfigure", None)
+    if stderr_reconfigure is not None:
+        with contextlib.suppress(ValueError, OSError):
+            stderr_reconfigure(encoding="utf-8", errors="replace")
     env_workspace = os.environ.get("SYLLAB_WORKSPACE", "").strip()
     if workspace is not None:
         candidate = workspace
@@ -1291,13 +1295,20 @@ def mcp(
         f"课谱 MCP 服务（stdio）· 工作区：{ws.resolve()} · 协议：{mcp_server.DEFAULT_PROTOCOL_VERSION}",
         err=True,
     )
-    for stream in (sys.stdin, sys.stdout):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            with contextlib.suppress(ValueError, OSError):
-                reconfigure(encoding="utf-8")
+    stdout_reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if stdout_reconfigure is not None:
+        with contextlib.suppress(ValueError, OSError):
+            stdout_reconfigure(encoding="utf-8", newline="\n")
+    raw_in = getattr(sys.stdin, "buffer", None)
     try:
-        code = mcp_server.serve(ws, sys.stdin, sys.stdout)
+        if raw_in is not None and callable(getattr(raw_in, "readline", None)):
+            code = mcp_server.serve_stdio(ws, raw_in, sys.stdout)
+        else:
+            stdin_reconfigure = getattr(sys.stdin, "reconfigure", None)
+            if stdin_reconfigure is not None:
+                with contextlib.suppress(ValueError, OSError):
+                    stdin_reconfigure(encoding="utf-8")
+            code = mcp_server.serve(ws, sys.stdin, sys.stdout)
     except KeyboardInterrupt:
         code = 0
     if code:

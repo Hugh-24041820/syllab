@@ -5,6 +5,9 @@ from __future__ import annotations
 import importlib.metadata
 import io
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -500,3 +503,146 @@ def test_cli_mcp_stdout_only_json_rpc(tmp_path: Path, monkeypatch: pytest.Monkey
     assert json.loads(lines[0]) == {"jsonrpc": "2.0", "id": 1, "result": {}}
     assert "课谱 MCP 服务（stdio）" not in result.stdout
     assert "课谱 MCP 服务（stdio）" in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# P3-3 协议与传输边界回归测试
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "bad_msg", [{"id": 1, "method": "ping"}, {"jsonrpc": "1.0", "id": 2, "method": "ping"}]
+)
+def test_invalid_or_missing_jsonrpc_returns_32600(tmp_path: Path, bad_msg: dict[str, Any]) -> None:
+    ws = make_course(tmp_path)
+    response = mcp_server.handle_message(ws, bad_msg)
+    assert response == {
+        "jsonrpc": "2.0",
+        "id": bad_msg["id"],
+        "error": {"code": -32600, "message": "Invalid Request"},
+    }
+
+
+@pytest.mark.parametrize("bad_id", [True, False, [1], {"a": 1}, float("nan"), float("inf")])
+def test_invalid_request_id_returns_32600(tmp_path: Path, bad_id: Any) -> None:
+    ws = make_course(tmp_path)
+    response = mcp_server.handle_message(ws, {"jsonrpc": "2.0", "id": bad_id, "method": "ping"})
+    assert response == {
+        "jsonrpc": "2.0",
+        "id": None,
+        "error": {"code": -32600, "message": "Invalid Request"},
+    }
+
+
+def test_null_id_request_receives_response_with_null_id(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    response = mcp_server.handle_message(ws, {"jsonrpc": "2.0", "id": None, "method": "ping"})
+    assert response == {"jsonrpc": "2.0", "id": None, "result": {}}
+
+
+@pytest.mark.parametrize(
+    "raw_line",
+    [
+        '{"jsonrpc":"2.0","id":NaN,"method":"ping"}\n',
+        '{"jsonrpc":"2.0","id":Infinity,"method":"ping"}\n',
+        '{"jsonrpc":"2.0","id":1,"method":"ping"}{"jsonrpc":"2.0","id":2,"method":"ping"}\n',
+    ],
+)
+def test_non_standard_json_and_multi_object_line_return_32700(
+    tmp_path: Path, raw_line: str
+) -> None:
+    ws = make_course(tmp_path)
+    response = mcp_server.handle_line(ws, raw_line)
+    assert response == {
+        "jsonrpc": "2.0",
+        "id": None,
+        "error": {"code": -32700, "message": "Parse error"},
+    }
+
+
+@pytest.mark.parametrize("bad_params", ["bad", 123, [1, 2]])
+def test_non_object_params_returns_32602(tmp_path: Path, bad_params: Any) -> None:
+    ws = make_course(tmp_path)
+    response = call(ws, "ping", params=bad_params)
+    assert response is not None
+    assert response["error"]["code"] == -32602
+
+
+@pytest.mark.parametrize("unicode_digits", ["\u0660\u0660\u0660\u0661", "\uff10\uff10\uff10\uff11"])
+def test_lesson_rejects_non_ascii_digits(tmp_path: Path, unicode_digits: str) -> None:
+    ws = make_course(tmp_path)
+    result = call_tool(ws, "syllab_lesson", {"lesson": unicode_digits})
+    assert result["isError"] is True
+    assert "课号必须是 4 位数字" in result_text(result)
+    cli_result = runner.invoke(app, ["lesson", unicode_digits, str(ws)])
+    assert cli_result.exit_code == 2
+    assert "课号必须是 4 位数字" in cli_result.stdout
+
+
+def test_serve_stdio_handles_invalid_utf8_and_keeps_serving(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    raw_in = io.BytesIO(b'\xff\xfe\n{"jsonrpc":"2.0","id":9,"method":"ping"}\r\n')
+    stdout = io.StringIO()
+    assert mcp_server.serve_stdio(ws, raw_in, stdout) == 0
+    lines = stdout.getvalue().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0])["error"]["code"] == -32700
+    assert json.loads(lines[0])["id"] is None
+    assert json.loads(lines[1]) == {"jsonrpc": "2.0", "id": 9, "result": {}}
+
+
+def test_serve_handles_broken_pipe_cleanly(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+
+    class ClosedStdout(io.StringIO):
+        def write(self, s: str) -> int:
+            raise BrokenPipeError("pipe closed")
+
+    stdin = io.StringIO('{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+    assert mcp_server.serve(ws, stdin, ClosedStdout()) == 0
+
+
+def test_serve_handles_einval_on_flush_cleanly(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+
+    class InvalidArgStdout(io.StringIO):
+        def flush(self) -> None:
+            raise OSError(22, "Invalid argument")
+
+    stdin = io.StringIO('{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+    assert mcp_server.serve(ws, stdin, InvalidArgStdout()) == 0
+
+
+def test_subprocess_stdout_uses_lf_only_and_survives_invalid_utf8(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "syllab", "mcp", str(ws)],
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    out, err = proc.communicate(
+        input=b'\xff\xfe\n{"jsonrpc":"2.0","id":1,"method":"ping"}\r\n',
+        timeout=30,
+    )
+    assert proc.returncode == 0
+    assert b"\r\n" not in out
+    assert out.endswith(b"\n")
+    lines = out.decode("utf-8").splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0])["error"]["code"] == -32700
+    assert json.loads(lines[1]) == {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert "课谱 MCP 服务（stdio）" in err.decode("utf-8")
+
+
+def test_package_version_fallback_matches_pyproject(monkeypatch: pytest.MonkeyPatch) -> None:
+    def missing(_name: str) -> str:
+        raise importlib.metadata.PackageNotFoundError(_name)
+
+    monkeypatch.setattr(importlib.metadata, "version", missing)
+    from syllab import __version__
+
+    assert __version__ == "0.2.0"
+    assert mcp_server._package_version() == "0.2.0"

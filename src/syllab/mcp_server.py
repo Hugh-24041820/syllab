@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+import errno
 import importlib.metadata
 import json
+import math
 import re
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, BinaryIO, TextIO
 
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
@@ -94,17 +96,28 @@ def _tool_result(text: str, is_error: bool) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": text}], "isError": is_error}
 
 
-def _valid_id(message: dict[str, Any]) -> Any:
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"Unsupported JSON constant: {value}")
+
+
+def _parse_id(message: dict[str, Any]) -> tuple[bool, Any]:
     if "id" not in message:
-        return None
+        return True, None
     raw = message["id"]
     if raw is None or isinstance(raw, str):
-        return raw
+        return True, raw
     if isinstance(raw, bool):
-        return None
-    if isinstance(raw, (int, float)):
-        return raw
-    return None
+        return False, None
+    if isinstance(raw, int):
+        return True, raw
+    if isinstance(raw, float) and math.isfinite(raw):
+        return True, raw
+    return False, None
+
+
+def _valid_id(message: dict[str, Any]) -> Any:
+    _, request_id = _parse_id(message)
+    return request_id
 
 
 def _run_cli_command(args: Sequence[str]) -> tuple[int, str]:
@@ -148,7 +161,7 @@ def _validate_arguments(tool: str, arguments: Any) -> tuple[dict[str, Any] | Non
         number = arguments["lesson"]
         if not isinstance(number, str) or not number.strip():
             return None, "参数 lesson 必须是非空字符串（4 位课号，例如 0002）。"
-        if not re.fullmatch(r"\d{4}", number):
+        if not re.fullmatch(r"[0-9]{4}", number):
             return None, "课号必须是 4 位数字，例如 0002。"
         return {"lesson": number}, None
     return {}, None
@@ -252,12 +265,22 @@ def handle_message(ws: Path, message: Any) -> dict[str, Any] | None:
     """分发单条 JSON-RPC 消息；通知（无 id）返回 None。"""
     if not isinstance(message, dict):
         return _error_response(None, -32600, "Invalid Request")
+    id_ok, request_id = _parse_id(message)
+    if not id_ok:
+        return _error_response(None, -32600, "Invalid Request")
+    if message.get("jsonrpc") != "2.0":
+        return _error_response(request_id, -32600, "Invalid Request")
     method = message.get("method")
-    request_id = _valid_id(message)
     if not isinstance(method, str) or not method:
         return _error_response(request_id, -32600, "Invalid Request")
     if "id" not in message:
         return None
+    if (
+        "params" in message
+        and message["params"] is not None
+        and not isinstance(message["params"], dict)
+    ):
+        return _error_response(request_id, -32602, "Invalid params")
 
     if method == "initialize":
         return _handle_initialize(message)
@@ -286,10 +309,50 @@ def handle_line(ws: Path, line: str) -> dict[str, Any] | None:
     if not text.strip():
         return None
     try:
-        message = json.loads(text)
-    except json.JSONDecodeError:
+        message = json.loads(text, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return _error_response(None, -32700, "Parse error")
     return handle_message(ws, message)
+
+
+def handle_raw_line(ws: Path, raw_line: bytes) -> dict[str, Any] | None:
+    """处理一行 UTF-8 字节流：解码失败返回 -32700，服务不退出。"""
+    try:
+        line = raw_line.decode("utf-8")
+    except UnicodeDecodeError:
+        return _error_response(None, -32700, "Parse error")
+    return handle_line(ws, line)
+
+
+def _write_response(stdout: TextIO, response: dict[str, Any]) -> bool:
+    payload = json.dumps(response, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    try:
+        stdout.write(payload + "\n")
+        stdout.flush()
+    except BrokenPipeError:
+        return False
+    except OSError as exc:
+        if exc.errno in (errno.EPIPE, errno.EINVAL):
+            return False
+        raise
+    return True
+
+
+def serve_stdio(ws: Path, raw_in: BinaryIO, stdout: TextIO) -> int:
+    """从二进制 stdin 逐行读取 UTF-8 JSON-RPC，响应以 LF 写回并 flush。"""
+    try:
+        while True:
+            raw_line = raw_in.readline()
+            if not raw_line:
+                break
+            response = handle_raw_line(ws, raw_line)
+            if response is None:
+                continue
+            if not _write_response(stdout, response):
+                return 0
+    except KeyboardInterrupt:
+        return 0
+    return 0
 
 
 def serve(ws: Path, stdin: TextIO, stdout: TextIO) -> int:
@@ -304,8 +367,8 @@ def serve(ws: Path, stdin: TextIO, stdout: TextIO) -> int:
             response = handle_line(ws, line)
             if response is None:
                 continue
-            stdout.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")) + "\n")
-            stdout.flush()
+            if not _write_response(stdout, response):
+                return 0
     except KeyboardInterrupt:
         return 0
     return 0
