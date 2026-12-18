@@ -71,12 +71,17 @@ def _is_image_magic(head: bytes) -> bool:
     return len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP"
 
 
-def _decode_text(data: bytes) -> str | None:
-    """内容是不是 UTF-8 文本？不是则返回 None。"""
+def _decode_text(data: bytes, ext_kind: str | None = None) -> str | None:
+    """内容是不是可解码文本（UTF-8 或纯文本扩展名下的 GB18030）？不是则返回 None。"""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return None
+        if ext_kind not in {"md", "html", "txt"}:
+            return None
+        try:
+            text = data.decode("gb18030")
+        except UnicodeDecodeError:
+            return None
     if "\x00" in text:
         return None
     control = sum(1 for ch in text if ord(ch) < 32 and ch not in "\n\r\t\f\b")
@@ -142,7 +147,7 @@ def detect(path: str | Path) -> Detection:
     elif _is_image_magic(head):
         content_kind = "image"
     else:
-        text = _decode_text(p.read_bytes())
+        text = _decode_text(p.read_bytes(), ext_kind)
         if text is not None:
             content_kind = _kind_from_text(text, ext_kind)
 

@@ -311,3 +311,13 @@ def test_unknown_binary_is_pending(tmp_path: Path) -> None:
     assert result.status == PENDING
     assert result.tool == "—"
     assert result.reason
+
+
+def test_gbk_text_is_detected_and_converted(tmp_path: Path) -> None:
+    gbk_txt = tmp_path / "gbk-note.txt"
+    gbk_txt.write_bytes("中文GBK编码：定时器初值。\n".encode("gb18030"))
+    assert detect(gbk_txt).kind == "txt"
+    result = convert(gbk_txt)
+    assert result.status == CONVERTED
+    assert result.tool == "内置"
+    assert "定时器初值" in result.md_text

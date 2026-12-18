@@ -116,7 +116,7 @@ $ uv run syllab check examples/c51-course
 - 9 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 65 passed（配置 `SYLLAB_ANTIWORD` 后；未配时 1 例跳过），覆盖率 80%；`just verify` 18/18 通过（2026-12-18，含 MinerU OCR 实测）。
+- 测试：`uv run pytest -q` 66 passed（配置 `SYLLAB_ANTIWORD` 后；未配时 1 例跳过，65 passed），覆盖率 80%；`just verify` 18/18 通过（2026-12-18，含 MinerU OCR 实测）。
 
 ## 限制
 

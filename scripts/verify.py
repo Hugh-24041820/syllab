@@ -247,11 +247,11 @@ def main() -> int:
     fixtures_import = ROOT / "tests" / "fixtures" / "import"
     with tempfile.TemporaryDirectory(prefix="syllab-verify-import-") as tmp:
         tmp_path = Path(tmp)
-        proc = run([python, "-m", "syllab", "init", "c51", "--path", str(tmp_path)])
+        init_proc = run([python, "-m", "syllab", "init", "c51", "--path", str(tmp_path)])
         workspace = tmp_path / "c51-course"
         template_text = (workspace / "RESOURCES.md").read_text(encoding="utf-8")
         template_ok = (
-            proc.returncode == 0
+            init_proc.returncode == 0
             and (workspace / "resources" / "raw" / ".gitkeep").is_file()
             and (workspace / "resources" / "md" / ".gitkeep").is_file()
             and "> schema: 2" in template_text
@@ -367,7 +367,7 @@ def main() -> int:
             Step(
                 "init 模板含导入目录与 schema v2",
                 "init 后检查 resources/raw、resources/md、RESOURCES.md",
-                proc.returncode,
+                init_proc.returncode,
                 template_ok,
                 "resources/raw/.gitkeep、resources/md/.gitkeep 存在，RESOURCES.md 含 > schema: 2",
                 "ok" if template_ok else "缺导入目录或 schema 标记",
