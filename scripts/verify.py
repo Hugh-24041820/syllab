@@ -30,6 +30,7 @@ COMMANDS = [
     "notes",
     "review",
     "handoff",
+    "chat",
     "import",
     "serve",
     "setup",
@@ -47,6 +48,7 @@ HANDOFF_SECTIONS = [
     "## 7. 术语表（已学范围）",
 ]
 HANDOFF_QUICK_LABELS = ("- 学到哪：", "- 卡在什么概念：", "- 下一课：", "- 教学口径：")
+CHAT_ENV = ("SYLLAB_API_BASE", "SYLLAB_API_KEY", "SYLLAB_MODEL", "SYLLAB_TIMEOUT")
 
 
 @dataclass
@@ -60,9 +62,17 @@ class Step:
 
 
 def run(
-    args: list[str], cwd: Path = ROOT, stdin_text: str | None = None
+    args: list[str],
+    cwd: Path = ROOT,
+    stdin_text: str | None = None,
+    env_overrides: dict[str, str | None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ, PYTHONIOENCODING="utf-8", COLUMNS="100")
+    for name, value in (env_overrides or {}).items():
+        if value is None:
+            env.pop(name, None)
+        else:
+            env[name] = value
     return subprocess.run(
         args,
         cwd=str(cwd),
@@ -117,7 +127,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 13 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 14 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -228,6 +238,25 @@ def main() -> int:
             proc.returncode == 0 and not problems,
             "exit 0；7 个节标题齐全；四问速答 4 行非空；含 0001 与 0002；不写文件",
             "; ".join(problems) if problems else tail(out, 8),
+        )
+    )
+
+    # 8c. chat 未配置：清掉 SYLLAB_API_* 后 exit 2 且输出含「未配置」，不进 REPL
+    proc = run(
+        [python, "-m", "syllab", "chat", "examples/c51-course"],
+        stdin_text="",
+        env_overrides={name: None for name in CHAT_ENV},
+    )
+    out = proc.stdout + proc.stderr
+    configured = "未配置" in out
+    steps.append(
+        Step(
+            "chat 未配置 exit 2",
+            "清掉 SYLLAB_API_* 后 syllab chat examples/c51-course",
+            proc.returncode,
+            proc.returncode == 2 and configured,
+            "exit 2，输出含「未配置」与缺的变量名，不进入 REPL",
+            tail(out, 4),
         )
     )
 

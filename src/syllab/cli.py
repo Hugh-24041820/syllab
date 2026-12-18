@@ -12,7 +12,10 @@ import socket
 import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from html import escape as html_escape
 from pathlib import Path
@@ -28,6 +31,7 @@ from .handoff import build_handoff, handoff_summary, plan_lessons
 from .importers.doc import find_antiword
 from .importers.doc import version_of as antiword_version
 from .importers.ocr import find_mineru
+from .model_guard import ModelGuard
 from .notes_store import merge_notes, normalize_note, read_notes
 from .server import run_server
 
@@ -1241,6 +1245,213 @@ def handoff(
         typer.echo(text, nl=False)
     else:
         typer.echo(f"已生成交接包：{target}（{summary['chars']} 字）")
+
+
+# ---------------------------------------------------------------------------
+# chat（P2-3，可选直连模式，规格见 docs/direct.md）
+# ---------------------------------------------------------------------------
+
+_CHAT_ENV = ("SYLLAB_API_BASE", "SYLLAB_API_KEY", "SYLLAB_MODEL")
+_DEFAULT_TIMEOUT = 60.0
+_SYSTEM_TAIL = (
+    "你是这门课的家教。先读上面的交接包；回答问题时按交接包里的教学口径与约束来；不编造来源与数据。"
+)
+_CHAT_HELP = (
+    "命令：\n"
+    "  /help           显示本帮助\n"
+    "  /model [名字]   查看当前 / 上一个模型与告警；带名字则切换\n"
+    "  /handoff        打印 handoff.md 的绝对路径\n"
+    "  /exit           退出（/quit 同）\n"
+    "其它输入直接作为问题发给模型；对话只在内存，不写任何文件。"
+)
+
+
+@dataclass(frozen=True)
+class _ChatConfig:
+    api_base: str
+    api_key: str = field(repr=False)
+    model: str
+    timeout: float
+
+
+class _ChatError(RuntimeError):
+    """直连请求失败：消息是给人看的中文原因（key 已打码）。"""
+
+
+def _mask_key(text: str, key: str) -> str:
+    return text.replace(key, "***") if key else text
+
+
+def _chat_config(model_override: str | None) -> _ChatConfig | None:
+    """只读环境变量；缺必填项时打印中文提示并返回 None。"""
+    missing = [name for name in _CHAT_ENV if not os.environ.get(name, "").strip()]
+    if missing:
+        typer.echo(f"未配置直连模式：缺少 {'、'.join(missing)}。")
+        typer.echo("设置方式（当前 shell，示例）：")
+        typer.echo('  PowerShell：$env:SYLLAB_API_BASE="https://api.deepseek.com/v1"')
+        typer.echo('              $env:SYLLAB_API_KEY="<你的 key>"')
+        typer.echo('              $env:SYLLAB_MODEL="deepseek-chat"')
+        typer.echo("  bash：export SYLLAB_API_BASE=... SYLLAB_API_KEY=... SYLLAB_MODEL=...")
+        typer.echo(f"SYLLAB_TIMEOUT 可选（秒，默认 {_DEFAULT_TIMEOUT:g}）。")
+        typer.echo(
+            "不配置也能继续用外部 Agent + syllab handoff："
+            "先跑 syllab handoff <工作区>，把 handoff.md 贴给任意 AI。"
+        )
+        return None
+    timeout_text = os.environ.get("SYLLAB_TIMEOUT", "").strip()
+    timeout = _DEFAULT_TIMEOUT
+    if timeout_text:
+        try:
+            timeout = float(timeout_text)
+        except ValueError:
+            typer.echo(f"SYLLAB_TIMEOUT={timeout_text} 不是数字，按默认 {_DEFAULT_TIMEOUT:g} 秒。")
+    return _ChatConfig(
+        api_base=os.environ["SYLLAB_API_BASE"].strip(),
+        api_key=os.environ["SYLLAB_API_KEY"].strip(),
+        model=(model_override or os.environ["SYLLAB_MODEL"]).strip(),
+        timeout=timeout,
+    )
+
+
+def _chat_post(config: _ChatConfig, model: str, messages: list[dict[str, str]]) -> str:
+    """POST {base}/chat/completions（非流式）；失败抛 `_ChatError`（中文原因）。"""
+    url = config.api_base.rstrip("/") + "/chat/completions"
+    body = json.dumps({"model": model, "messages": messages}, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {config.api_key}",
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=config.timeout) as response:
+            status = int(getattr(response, "status", 200))
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = _mask_key(str(exc.reason or "").strip(), config.api_key)
+        raise _ChatError(f"接口返回 {exc.code}：{detail or '请求被拒绝'}") from exc
+    except TimeoutError as exc:
+        raise _ChatError(
+            f"请求超时（{config.timeout:g} 秒），检查网络或调大 SYLLAB_TIMEOUT。"
+        ) from exc
+    except OSError as exc:
+        raise _ChatError(f"网络错误：{_mask_key(str(exc), config.api_key)}") from exc
+    if status != 200:
+        raise _ChatError(f"接口返回 {status}：检查 SYLLAB_API_BASE 与 key 权限。")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+        content = payload["choices"][0]["message"]["content"]
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise _ChatError("响应不是 JSON：检查 SYLLAB_API_BASE 是否指向 OpenAI 兼容接口。") from None
+    except (KeyError, IndexError, TypeError):
+        raise _ChatError("响应格式不对：没有 choices[0].message.content。") from None
+    if not isinstance(content, str) or not content.strip():
+        raise _ChatError("响应里没有回答内容。")
+    return content.strip()
+
+
+def _chat_model_line(guard: ModelGuard, name: str) -> None:
+    """`/model`：无参数看状态，有参数按 `switch_to` 事件打印防呆文案。"""
+    if not name:
+        state = guard.state()
+        previous = state["previous"] or "—"
+        alert = "有" if state["alert"] else "无"
+        console.print(
+            f"当前模型：{state['current']}；上一个模型：{previous}；告警：{alert}",
+            soft_wrap=True,
+        )
+        return
+    event = guard.switch_to(name)
+    if event == "warning":
+        console.print(
+            f"⚠ 已切换模型：{guard.previous} → {guard.current}。"
+            "上下文不会迁移；新会话请先读 handoff.md（/handoff 看路径）。",
+            style="yellow",
+            soft_wrap=True,
+        )
+    elif event == "cleared":
+        console.print(f"已切回原模型 {guard.current}，告警解除（期间没有新输入）。", soft_wrap=True)
+    else:
+        console.print(f"当前已是 {guard.current}。", soft_wrap=True)
+
+
+@app.command()
+def chat(
+    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    model: str = typer.Option(None, "--model", help="本次会话的模型（覆盖 SYLLAB_MODEL）"),
+) -> None:
+    """直连模式（可选）：接 OpenAI 兼容 API，系统提示词 = handoff.md 全文。"""
+    config = _chat_config(model)
+    if config is None:
+        raise typer.Exit(2)
+    ws = _resolve_workspace(workspace)
+    handoff_path = ws / "handoff.md"
+    if handoff_path.is_file():
+        handoff_text = _read(handoff_path)
+    else:
+        try:
+            handoff_text = build_handoff(ws)
+            _atomic_write_text(handoff_path, handoff_text)
+        except ValueError as exc:
+            console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(2) from exc
+        except OSError as exc:
+            console.print(f"[red]无法写入交接包：[/red]{handoff_path}（{exc}）")
+            raise typer.Exit(2) from exc
+        typer.echo(f"已生成 handoff.md：{handoff_path}（想刷新先跑 syllab handoff）")
+
+    host = urllib.parse.urlsplit(config.api_base).hostname or config.api_base
+    console.print(f"课谱 · 直连模式：{config.model} @ {host}", soft_wrap=True)
+    console.print(f"系统提示词：handoff.md（{len(handoff_text)} 字）", soft_wrap=True)
+    console.print(
+        "输入 /help 看命令（/model <名字> 切模型、/handoff 看交接包路径、/exit 退出）",
+        soft_wrap=True,
+    )
+
+    guard = ModelGuard(config.model)
+    system_prompt = f"{handoff_text.rstrip()}\n\n{_SYSTEM_TAIL}"
+    history: list[dict[str, str]] = []
+    while True:
+        try:
+            line = input("> ")
+        except (EOFError, KeyboardInterrupt):
+            break
+        text = line.strip()
+        if not text:
+            continue
+        if text in {"/exit", "/quit"}:
+            break
+        if text == "/help":
+            typer.echo(_CHAT_HELP)
+            continue
+        if text == "/handoff":
+            typer.echo(str(handoff_path.resolve()))
+            continue
+        parts = text.split(maxsplit=1)
+        if parts[0] == "/model":
+            _chat_model_line(guard, parts[1].strip() if len(parts) > 1 else "")
+            continue
+        guard.record_input()
+        messages = [
+            {"role": "system", "content": system_prompt},
+            *history,
+            {"role": "user", "content": text},
+        ]
+        try:
+            answer = _chat_post(config, guard.current, messages)
+        except _ChatError as exc:
+            console.print(f"[red]请求失败：[/red]{exc}", soft_wrap=True)
+            continue
+        console.print(answer, soft_wrap=True)
+        history.extend(
+            [
+                {"role": "user", "content": text},
+                {"role": "assistant", "content": answer},
+            ]
+        )
 
 
 # ---------------------------------------------------------------------------

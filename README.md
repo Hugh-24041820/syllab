@@ -40,6 +40,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | `serve` | 本地笔记服务：静态托管课节页 + `/api/notes` 直接写 `.notes/*.jsonl`（只绑 127.0.0.1） | 可运行 |
 | `review` | 按「学会了 / 卡点 / 下一步」生成 `review.md` | 可运行 |
 | `handoff` | 生成交接包 `<工作区>/handoff.md`（7 节：四问速答 / 使命 / 进度 / 卡点与未解决笔记 / 下一步 / 教学口径与约束 / 术语表），支持 `--out` / `--stdout` / `--json` | 可运行 |
+| `chat` | 可选直连模式：本地 REPL，系统提示词 = `handoff.md` 全文，`/model` 切模型走防呆状态机；不配置时只给中文提示、退出码 2 | 可运行 |
 | `status` | 一屏学习台：进度、下一课、最近记录 | 可运行 |
 | `export` | 导出静态课程站到 `<工作区>/site/` | 可运行 |
 | `setup` | 按工具组安装可选依赖：`core`（默认）/ `ocr` / `legacy-doc`，支持 `--list` / `--dry-run` / `--yes` | 可运行 |
@@ -49,13 +50,37 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 `syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`、`handoff.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
-验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` / `handoff` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` / `handoff` / `chat` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
 `syllab setup` 按工具组装可选依赖：默认 `core`（pymupdf / python-pptx / python-docx，文本层 PDF、PPTX、DOCX）；`--group ocr` 装 MinerU（体积大、GB 级模型，必须显式点名并二次确认）；`--group legacy-doc` 不 pip，探测 PATH / `SYLLAB_ANTIWORD` / Git for Windows 自带路径，确认后 `setx SYLLAB_ANTIWORD "<path>"` 并提示新开终端生效，找不到就打印平台安装命令。`--list` 看三组状态，`--dry-run` 只打印可复制命令，不带 `--yes` 一律先确认。
 
 `syllab doctor` 体检 8 项（workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword），状态只用 `ok` / `missing` / `warn`，缺什么给一条可复制的修复命令，末尾汇总「共 8 项：X 通过，Y 缺失，Z 可选未装」；不写文件、不联网、不装东西。`--json` 输出 `{"ok":…,"workspace":…,"checks":[…]}`，退出码 0 无缺失、1 有缺失、2 用法错误。
 
 `syllab handoff [工作区] [--out <路径>] [--stdout] [--json]` 读 MISSION / syllabus / records / 笔记 / glossary，确定性拼出 7 节 `handoff.md`（≤ 4000 字、字段固定顺序固定、超长按 §7 → §2 → §4 笔记截断），零上下文新会话只读这一份就能续教；`--stdout` 只打印不写文件，`--json` 输出 `{"path":"handoff.md","schema":1,"chars":N,"lessons_total":N,"done":N,"next":"0002"|null,"notes":N}`；退出码 0 成功、2 用法错误（工作区无效 / 笔记 JSON 损坏 / 无法写入）。缺文件写占位（`（缺 MISSION.md）` / `- 暂无。`）；`handoff.md` 是受管根文件，`syllab import` 会跳过它。
+
+## 直连模式（可选）
+
+配好 3 个环境变量后，`syllab chat [工作区] [--model <名字>]` 变成最小教学入口：系统提示词 = `<工作区>/handoff.md` 全文 + 一句固定结尾，一问一答；`--model` 只覆盖本次会话。对话只在内存，不写任何文件，不做流式与重试。
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `SYLLAB_API_BASE` | 是 | OpenAI 兼容 base url（如 `https://api.deepseek.com/v1`，末尾 `/` 可有可无） |
+| `SYLLAB_API_KEY` | 是 | API key；不写入文件、不整段打印，报错里出现会打码 |
+| `SYLLAB_MODEL` | 是 | 默认模型名（如 `deepseek-chat`） |
+| `SYLLAB_TIMEOUT` | 否 | 秒，默认 60 |
+
+```powershell
+$env:SYLLAB_API_BASE="https://api.deepseek.com/v1"
+$env:SYLLAB_API_KEY="<你的 key>"
+$env:SYLLAB_MODEL="deepseek-chat"
+uv run syllab chat examples/c51-course
+```
+
+REPL 命令：`/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同）；EOF / Ctrl+C 正常退出 0。`<工作区>/handoff.md` 不存在时先用 `handoff.build_handoff` 生成并写盘，想刷新照旧跑 `syllab handoff`。
+
+换模型防呆：`/model <新模型>` 先告警（`⚠ 已切换模型：<旧> → <新>。上下文不会迁移；新会话请先读 handoff.md（/handoff 看路径）。`）；未输入新内容就 `/model <原模型>` 切回会解除（`已切回原模型 <名>，告警解除（期间没有新输入）。`）；中间发过消息再切回仍是告警。状态机是纯逻辑模块 `src/syllab/model_guard.py`（事件只有 `none` / `warning` / `cleared`），只作用于直连模式；外部 Agent 不监控模型切换。
+
+没配置时 `chat` 只打印「未配置直连模式：缺少 …」+ 怎么设 + 「不配置也能继续用外部 Agent + `syllab handoff`」，退出码 2；其它 13 个命令完全不读这些变量。
 
 ## check 的五条规则
 
@@ -123,14 +148,14 @@ $ uv run syllab check examples/c51-course
 
 ## 现在做到哪
 
-- 13 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）。
+- 14 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 205 例（本机没有 PATH 上的 antiword 时 204 passed、1 例跳过），覆盖率 85%；`just verify` 23/23 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup 与 handoff S2 断言）。
+- 测试：`uv run pytest -q` 232 例（本机没有 PATH 上的 antiword 时 231 passed、1 例跳过），覆盖率 85%；`just verify` 24/24 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2 与 chat 未配置断言）。
 
 ## 限制
 
-- **不接 LLM API**：`lesson` 只打印提示词，内容由 agent 写；`check` 不调用模型。
+- **不接 LLM API（默认）**：`lesson` 只打印提示词，`check` 不调用模型；直连模式是可选命令 `syllab chat`，要自己配 `SYLLAB_API_*`，不配置就与现状一致，对话只在内存、不落盘。
 - **笔记落盘要起本地服务**：课节页保存时 POST `/api/notes`，`syllab serve` 写 `.notes/*.jsonl`（与 CLI 同一份）；没起服务或用 `file://` 直接打开时，笔记先暂存浏览器 localStorage 队列（最多 200 条），可「导出 JSONL」后 `syllab notes import <文件>` 合并。`syllab notes` 只统计已落盘的行。
 - **只有一门样例**：目前只有 C51 三课；五条规则是通用的，还没按课程扩展。R3 只判断有没有 `.quiz` 块，不判题量与答案分布。
 - **模板与示例是两套课节样式**：`src/syllab/templates/course` 用 `lesson.css + quiz.js`；`examples/c51-course` 用 `lesson.css + lesson.js`。示例课程尚未套用模板 v2。

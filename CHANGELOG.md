@@ -6,6 +6,10 @@
 
 ### Added
 
+- `syllab chat [工作区] [--model <名字>]`（P2-3，规格 `docs/direct.md`）：可选直连模式。只读 `SYLLAB_API_BASE` / `SYLLAB_API_KEY` / `SYLLAB_MODEL`（`SYLLAB_TIMEOUT` 可选，默认 60 秒），缺必填项时打印「未配置直连模式：缺少 …」+ 设置示例 + 「不配置也能继续用外部 Agent + `syllab handoff`」并以 exit 2 退出（其它命令不读这些变量）；`<工作区>/handoff.md` 不存在时先用 `handoff.build_handoff` 生成写盘，存在则直接读；启动三行（模型 @ 主机、系统提示词字数、`/help` 提示），REPL 支持 `/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同），EOF / Ctrl+C 正常退出 0；普通输入走标准库 `urllib` 非流式 POST `{BASE 去尾斜杠}/chat/completions`（`Authorization: Bearer <KEY>`，体 `{"model","messages"}`，system = handoff 全文 + 固定结尾句，带本会话内存历史），成功打印回答并追加历史、失败给中文原因（非 200 / 超时 / 网络错 / 非 JSON）后继续循环且不计入历史；对话不写任何文件，错误信息里的 key 打码。
+- `src/syllab/model_guard.py`：换模型防呆状态机 `ModelGuard`（`current` / `previous` / `alert` / `input_since_switch`），`switch_to(new)` 只返回 `none` / `warning` / `cleared`——同模型 `none`；未输入新内容就切回上一个模型 `cleared`（解除告警）；其它 `warning`；`record_input()` 标记有新输入，`state()` 返回四字段快照。纯逻辑无 IO，只在直连模式内使用。
+- `tests/test_model_guard.py`（7 例）+ `tests/test_chat.py`（20 例）：三事件、有输入后切回仍告警、`state()` 字段与初始 `alert=False`；chat 的未配置 exit 2 与提示、三行启动、handoff 生成 / 复用为系统提示词、`/help`、`/handoff` 绝对路径、`/model` 当前与告警与解除、有输入后不再解除、请求体（system = handoff + 固定结尾、user 文本、URL `{base}/chat/completions`、`Bearer` 头、非流式）与回答打印、内存历史、失败中文提示不崩且不入历史、`/exit` 与 `/quit` 与 EOF exit 0、`--model` 覆盖、空行跳过、HTTP 401 打码、非 JSON / 500 / 超时提示。全部不真联网（monkeypatch `cli._chat_post` 与假 `urlopen`）。
+- `scripts/verify.py`：`COMMANDS` 加 `chat`（断言名「help 列出 14 个命令」），新增「清掉 `SYLLAB_API_*` 后 `chat examples/c51-course` exit 2 且输出含「未配置」」断言；`run()` 支持 `env_overrides`（值为 `None` 时删除该变量）。断言 23 → 24 条。
 - `syllab handoff [工作区] [--out <路径>] [--stdout] [--json]`：读 MISSION / syllabus / records / 笔记 / glossary，确定性生成 7 节交接包 `handoff.md`（四问速答 / 使命 / 进度 / 卡点与未解决笔记 / 下一步 / 教学口径与约束 / 术语表；全文 ≤ 4000 字，超限按 §7 → §2 → §4 笔记条数截断）；进度按 `records/^<课号>-.*\.md$` 判已完成、仅 `<课号>.jsonl` 无 record 判在学；卡点最近 3 条与下一步记录最近 2 条（各 120 字）；未解决笔记最多 8 条按 `(lesson, ts)` 倒序（quote 30 / note 60）；缺文件写占位（`（缺 MISSION.md）` / `- 暂无。`）；`--stdout` 不写文件，`--json` 输出 `{path,schema,chars,lessons_total,done,next,notes}`；退出码 0/2（工作区无效 / 笔记 JSON 损坏 / 无法写入）；`handoff.md` 加入 `_MANAGED_ROOT_FILES`，`syllab import` 跳过。
 - `src/syllab/handoff.py`：`build_handoff(ws)` / `handoff_summary(ws)`；`plan_lessons` 抽到该模块供 `cli._plan_lessons` 反向调用（无循环 import），笔记用 `notes_store.read_notes`。
 - `tests/test_handoff.py`（20 例）：7 节齐全与四问速答 4 行非空、进度 完成/在学/未开始（`.notes` 与 `notes`）、先补前置与全部完成、卡点最近 3 条与 120 字截断、下一步最近 2 条截断、笔记 ≤ 8 条倒序与 quote 空写法 / 30-60 截断、空工作区占位、`--stdout` 不写文件、`--json` 字段与 `--out`、重跑除生成时间外一致、`import` 跳过 `handoff.md`、无效工作区与坏笔记 exit 2、MISSION/边界/术语截断与 20 词上限、全文 4000 字上限与截断顺序。
@@ -33,6 +37,7 @@
 
 ### Changed
 
+- README / 落地页 / 验证手册 / 验证技能 / 功能地图同步命令数 13 → 14、断言数 23 → 24、测试数 205 → 232；README 新增「直连模式（可选）」小节与环境变量表，限制段「不接 LLM API」改写为「默认 + 可选 `chat`」；`docs/index.html` 把直连模式与换模型防呆从「还没做」移到已验证。
 - README / 落地页 / 验证技能 / 功能地图同步命令数 12 → 13、断言数 22 → 23、测试数 185 → 205；`docs/index.html` 把 `handoff` 从「还没做」移到「已验证」（可选直连模式与换模型防呆、`mcp` 仍未做）。
 - `syllab init` 模板不再预建 `notes/`（删 `templates/course/notes/.gitkeep`，按 `docs/notes.md` §2.1）：新工作区首次保存笔记写 `.notes/`；旧工作区与 `examples/c51-course` 的 `notes/` 仍按兼容规则读取。
 - README / 落地页 / 验证技能 / 功能地图同步命令数 10 → 12、断言数 19 → 22、测试数 157 → 185。

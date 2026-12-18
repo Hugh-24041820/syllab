@@ -73,6 +73,13 @@
 - **怎么驱动验证**：`uv run syllab handoff --stdout examples/c51-course` 必须 exit 0、7 个节标题齐全、四问速答 4 行非空、含 `0001` 与 `0002` 且不写 `handoff.md`；`just verify` 已含 S2 断言；`tests/test_handoff.py` 覆盖 20 例（状态、截断、排序、占位、幂等、import 跳过、exit 2）。
 - **哪里常骗人**：默认会覆盖写 `<工作区>/handoff.md`，别对 `examples/c51-course` 直接跑；`--stdout` 不写文件；除「生成时间」一行外同状态重跑一致；缺文件/空 notes 是占位不是错误，笔记 JSON 坏掉才 exit 2；`--out` 相对路径按工作区解析。
 
+## chat
+
+- **有什么**：可选直连模式（P2-3，规格 `docs/direct.md`）。`syllab chat [工作区] [--model <名字>]` 只读 `SYLLAB_API_BASE` / `SYLLAB_API_KEY` / `SYLLAB_MODEL`（`SYLLAB_TIMEOUT` 可选，默认 60 秒），缺必填项 → 中文提示「未配置直连模式：缺少 …」+ 设置示例 + 「不配置也能继续用外部 Agent + `syllab handoff`」→ exit 2，其它命令不读这些变量。`<工作区>/handoff.md` 不存在先用 `handoff.build_handoff` 生成写盘，存在则读；启动打印三行（模型 @ 主机、系统提示词字数、`/help` 提示）；REPL 支持 `/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同），EOF / Ctrl+C 退出 0。普通输入走标准库 `urllib` 非流式 POST `{BASE 去尾斜杠}/chat/completions`（`Authorization: Bearer <KEY>`，体 `{"model","messages"}`，system = handoff 全文 + 固定结尾句 + 本会话内存历史），成功打印回答并追加历史，失败给中文原因（非 200 / 超时 / 网络错 / 非 JSON）后继续循环且该轮不入历史；对话不写任何文件，错误里的 key 打码。
+- **用户怎么到达**：配好 3 个环境变量后 `uv run syllab chat <工作区>`；换模型在 REPL 里 `/model <名字>`。
+- **怎么驱动验证**：不配 `SYLLAB_API_*` 跑 `chat examples/c51-course` → exit 2 且含「未配置」（`just verify` 已含这条断言）；`tests/test_chat.py`（20 例）不联网，覆盖启动三行、`/help`、`/handoff` 绝对路径、`/model` 当前 / 告警 / 解除、有输入后不再解除、请求体、失败提示、`/exit` 与 EOF、`--model` 覆盖、key 打码；`tests/test_model_guard.py`（7 例）钉状态机三事件与四字段。
+- **哪里常骗人**：换模型防呆只在直连模式内，外部 Agent 不监控；状态机按 `docs/direct.md` §3，每次 `warning` 切换都会把 `input_since_switch` 复位，所以「有输入后再切回仍告警」的场景是 **先切模型、再发消息、再切回**；未配置 → exit 2 是正常路径；`handoff.md` 缺失时 `chat` 会自己生成，别在 `examples/` 上直接跑；失败不退出 REPL，退出码仍是 0；`--model` 不写环境变量。
+
 ## export
 
 - **有什么**：把工作区导出成静态课程站 `<工作区>/site/`（index.html + lessons/ + review.html）；`review.html` 读 `<工作区>/review.md` 做最小渲染（`#` / `##` / `-` / 段落，HTML 转义），顶部「← 返回首页」，缺文件时显示「还没有 review.md，先运行 syllab review」；首页加「复习清单」链接；不复制 `.notes/` 原文。
