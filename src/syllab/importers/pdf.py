@@ -1,4 +1,4 @@
-"""PDF 文本层适配器：pymupdf 逐页抽字；无文本层时转 OCR 分支。"""
+"""PDF 文本层适配器：pymupdf 逐页抽字；无文本层时转 OCR 分支（`--offline` 下跳过 OCR）。"""
 
 from __future__ import annotations
 
@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from . import ocr
-from .result import CONVERTED, PENDING, Result
+from .result import CONVERTED, NEED_OCR, PENDING, Result
 
 TEXT_LAYER_MIN_CHARS_PER_PAGE = 40
 TOOL_NAME = "pymupdf"
 INSTALL_HINT = "缺 pymupdf：运行 uv sync --extra import（或 pip install pymupdf）后重跑"
+OFFLINE_SKIP_REASON = "扫描 PDF 无文本层，--offline 模式下跳过 OCR（不调用 MinerU）"
 
 
 def _load_pymupdf() -> Any | None:
@@ -44,7 +45,8 @@ def _count_chars(text: str) -> int:
     return len(re.sub(r"\s+", "", text))
 
 
-def convert(path: str | Path) -> Result:
+def convert(path: str | Path, *, offline: bool = False) -> Result:
+    """抽 PDF 文本层。无文本层时：`offline=True` 直接 `需 OCR`（不查 MinerU、不执行）；否则走 OCR。"""
     src = Path(path)
     module = _load_pymupdf()
     if module is None:
@@ -63,6 +65,8 @@ def convert(path: str | Path) -> Result:
         return Result(PENDING, reason="PDF 解析失败：没有可读页面")
     average = sum(_count_chars(text) for text in texts) / len(texts)
     if average < TEXT_LAYER_MIN_CHARS_PER_PAGE:
+        if offline:
+            return Result(NEED_OCR, reason=OFFLINE_SKIP_REASON)
         return ocr.convert(src)
 
     stripped = [text.strip() for text in texts]

@@ -43,7 +43,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 退出码：0 成功，1 有错误（`import` 为有 `待处理` / `需 OCR`），2 用法错误。
 
-`syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 去重，同名不同内容存 `<stem>.<sha8><suffix>`，不改旧文件）；转换产物写 `resources/md/<stem>.md`，首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256）。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具。
+`syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
 验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
@@ -116,7 +116,7 @@ $ uv run syllab check examples/c51-course
 - 9 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 66 passed（配置 `SYLLAB_ANTIWORD` 后；未配时 1 例跳过，65 passed），覆盖率 80%；`just verify` 18/18 通过（2026-12-18，含 MinerU OCR 实测）。
+- 测试：`uv run pytest -q` 79 passed（本机 PATH 有 antiword 或配置 `SYLLAB_ANTIWORD` 后；未配时 1 例跳过，78 passed），覆盖率 81%；`just verify` 18/18 通过（2026-12-18，含 MinerU OCR 实测）。
 
 ## 限制
 

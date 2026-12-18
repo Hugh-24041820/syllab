@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 
 from syllab import cli
 from syllab.cli import app
+from syllab.importers import ocr as ocr_adapter
 
 runner = CliRunner()
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "import"
@@ -290,3 +291,355 @@ def test_import_lock_timeout_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
     assert result.exit_code == 2
     assert "RESOURCES.md.lock" in result.output
+
+
+def test_import_offline_skips_mineru_for_scanned_pdf(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = make_inbox(tmp_path, ["scanned.pdf"])
+
+    def fail_find() -> str | None:
+        raise AssertionError("--offline 不应查找 MinerU")
+
+    def fail_run(*args: object, **kwargs: object) -> str:
+        raise AssertionError("--offline 不应执行 MinerU")
+
+    monkeypatch.setattr(ocr_adapter, "find_mineru", fail_find)
+    monkeypatch.setattr(ocr_adapter, "run_mineru", fail_run)
+
+    result = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws), "--offline"])
+
+    assert result.exit_code == 1, result.output
+    assert "需 OCR scanned.pdf" in result.output
+    assert "--offline" in result.output
+    row = row_by_name(parse_import_rows(ws), "scanned.pdf")
+    assert row[1] == "扫描PDF"
+    assert row[3] == "—"
+    assert row[4] == "需 OCR"
+    assert not (ws / "resources" / "md" / "scanned.md").exists()
+
+
+def test_import_scanned_pdf_uses_mineru_without_offline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = make_inbox(tmp_path, ["scanned.pdf"])
+    calls: list[str] = []
+
+    def fake_find() -> str:
+        calls.append("find_mineru")
+        return "/fake/mineru"
+
+    monkeypatch.setattr(ocr_adapter, "find_mineru", fake_find)
+    monkeypatch.setattr(ocr_adapter, "version_of", lambda binary: "9.9.9")
+    monkeypatch.setattr(
+        ocr_adapter, "run_mineru", lambda binary, src, outdir: "# 扫描页\n\nOCR 文本示例\n"
+    )
+
+    result = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert result.exit_code == 0, result.output
+    assert calls == ["find_mineru"]
+    row = row_by_name(parse_import_rows(ws), "scanned.pdf")
+    assert row[1] == "扫描PDF"
+    assert row[3] == "MinerU 9.9.9"
+    assert row[4] == "已转换"
+    assert (ws / "resources" / "md" / "scanned.md").is_file()
+
+
+def test_import_workspace_itself_has_nothing_to_import(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    (ws / ".git").mkdir()
+    (ws / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (ws / "site").mkdir()
+    (ws / "site" / "index.html").write_text("<h1>export</h1>\n", encoding="utf-8")
+    (ws / "assets" / "extra.css").write_text("body{}\n", encoding="utf-8")
+    (ws / "records" / "0002-记录.md").write_text("学会了：测试\n", encoding="utf-8")
+    (ws / "notes" / "notes.jsonl").write_text("{}\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["import", str(ws), "--workspace", str(ws)])
+
+    assert result.exit_code == 2, result.output
+    assert "没有可导入的文件" in result.output
+    raw = ws / "resources" / "raw"
+    assert sorted(p.name for p in raw.iterdir()) == [".gitkeep"]
+    assert parse_import_rows(ws) == []
+
+
+def test_import_skips_managed_inputs_but_keeps_external_files(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = make_inbox(tmp_path, ["plain.md"])
+    extra = ws / "resources" / "md" / "手写笔记.md"
+    extra.write_text("# 用户自己的 md\n", encoding="utf-8")
+    (ws / ".notes").mkdir()
+    (ws / ".notes" / "notes.jsonl").write_text("{}\n", encoding="utf-8")
+    (ws / "site").mkdir()
+    (ws / "site" / "index.html").write_text("<h1>export</h1>\n", encoding="utf-8")
+    (ws / ".git").mkdir()
+    (ws / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (ws / "review.md").write_text("# 复习清单\n", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [
+            "import",
+            str(inbox),
+            str(ws / "lessons"),
+            str(ws / "records"),
+            str(ws / "assets"),
+            str(ws / "reference"),
+            str(ws / "notes"),
+            str(ws / ".notes"),
+            str(ws / "site"),
+            str(ws / ".git"),
+            str(ws / "resources"),
+            str(ws / "MISSION.md"),
+            str(ws / "syllabus.md"),
+            str(ws / "RESOURCES.md"),
+            str(ws / "review.md"),
+            str(ws / "AGENTS.md"),
+            "--workspace",
+            str(ws),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "共 1 个" in result.output
+    rows = parse_import_rows(ws)
+    assert len(rows) == 1
+    assert rows[0][2] == "resources/raw/plain.md"
+    raw = ws / "resources" / "raw"
+    assert sorted(p.name for p in raw.iterdir()) == [".gitkeep", "plain.md"]
+    assert extra.read_text(encoding="utf-8") == "# 用户自己的 md\n"
+
+
+def test_import_md_name_conflict_uses_ext_suffix(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "stemcol.md").write_text("# 来自 md 的内容\n", encoding="utf-8")
+    (inbox / "stemcol.txt").write_text("来自 txt 的内容\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert result.exit_code == 0, result.output
+    md_dir = ws / "resources" / "md"
+    assert sorted(p.name for p in md_dir.iterdir() if p.name != ".gitkeep") == [
+        "stemcol.md",
+        "stemcol.txt.md",
+    ]
+    main_md = (md_dir / "stemcol.md").read_text(encoding="utf-8")
+    assert 'source="resources/raw/stemcol.md"' in main_md
+    assert "来自 md 的内容" in main_md
+    assert "来自 txt 的内容" not in main_md
+    txt_md = (md_dir / "stemcol.txt.md").read_text(encoding="utf-8")
+    assert 'source="resources/raw/stemcol.txt"' in txt_md
+    assert "来自 txt 的内容" in txt_md
+    assert "已转换 stemcol.md → resources/md/stemcol.md" in result.output
+    assert "已转换 stemcol.txt → resources/md/stemcol.txt.md" in result.output
+    rows = parse_import_rows(ws)
+    assert {row[2] for row in rows} == {
+        "resources/raw/stemcol.md",
+        "resources/raw/stemcol.txt",
+    }
+
+
+def test_import_md_name_conflict_json_and_rerun(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "stemcol.md").write_text("# 来自 md 的内容\n", encoding="utf-8")
+    (inbox / "stemcol.txt").write_text("来自 txt 的内容\n", encoding="utf-8")
+
+    first = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws), "--json"])
+    assert first.exit_code == 0, first.output
+    md_by_source = {item["source"]: item["md"] for item in json.loads(first.output)}
+    assert md_by_source == {
+        "resources/raw/stemcol.md": "resources/md/stemcol.md",
+        "resources/raw/stemcol.txt": "resources/md/stemcol.txt.md",
+    }
+    resources_before = (ws / "RESOURCES.md").read_text(encoding="utf-8")
+    txt_md_before = (ws / "resources" / "md" / "stemcol.txt.md").read_text(encoding="utf-8")
+
+    second = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws), "--json"])
+
+    assert second.exit_code == 0, second.output
+    data = json.loads(second.output)
+    assert {item["source"]: item["md"] for item in data} == md_by_source
+    assert all(item["status"] == "已转换" for item in data)
+    assert len(parse_import_rows(ws)) == 2
+    assert (ws / "RESOURCES.md").read_text(encoding="utf-8") == resources_before
+    assert (ws / "resources" / "md" / "stemcol.txt.md").read_text(encoding="utf-8") == txt_md_before
+
+
+def test_import_md_conflict_falls_back_to_sha8(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    md_dir = ws / "resources" / "md"
+    foreign = md_dir / "stemcol.txt.md"
+    foreign.write_text("# 用户手写的同名文件\n", encoding="utf-8")
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "stemcol.md").write_text("# 来自 md 的内容\n", encoding="utf-8")
+    (inbox / "stemcol.txt").write_text("来自 txt 的内容\n", encoding="utf-8")
+    txt_sha = hashlib.sha256((inbox / "stemcol.txt").read_bytes()).hexdigest()
+
+    result = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert result.exit_code == 0, result.output
+    assert foreign.read_text(encoding="utf-8") == "# 用户手写的同名文件\n"
+    assert "已转换 stemcol.md → resources/md/stemcol.md" in result.output
+    assert f"已转换 stemcol.txt → resources/md/stemcol.{txt_sha[:8]}.md" in result.output
+    sha_md = md_dir / f"stemcol.{txt_sha[:8]}.md"
+    content = sha_md.read_text(encoding="utf-8")
+    assert 'source="resources/raw/stemcol.txt"' in content
+    assert "来自 txt 的内容" in content
+
+
+def test_import_global_sha256_dedup_across_filenames(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    first_dir = tmp_path / "d_a"
+    second_dir = tmp_path / "d_b"
+    first_dir.mkdir()
+    second_dir.mkdir()
+    (first_dir / "dup_one.txt").write_text("同一份内容\n", encoding="utf-8")
+    (second_dir / "dup_two.txt").write_text("同一份内容\n", encoding="utf-8")
+    sha = hashlib.sha256((first_dir / "dup_one.txt").read_bytes()).hexdigest()
+
+    first = runner.invoke(app, ["import", str(first_dir), "--workspace", str(ws)])
+    assert first.exit_code == 0, first.output
+    second = runner.invoke(app, ["import", str(second_dir), "--workspace", str(ws)])
+
+    assert second.exit_code == 0, second.output
+    assert "跳过 dup_two.txt" in second.output
+    assert "resources/raw/dup_one.txt" in second.output
+    assert "同内容" in second.output
+    raw = ws / "resources" / "raw"
+    assert sorted(p.name for p in raw.iterdir() if p.name != ".gitkeep") == ["dup_one.txt"]
+    md_dir = ws / "resources" / "md"
+    assert sorted(p.name for p in md_dir.iterdir() if p.name != ".gitkeep") == ["dup_one.md"]
+    rows = parse_import_rows(ws)
+    assert len(rows) == 1
+    assert rows[0][2] == "resources/raw/dup_one.txt"
+    assert rows[0][6] == sha
+
+
+def test_import_global_sha256_dedup_within_single_batch(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    d_a = tmp_path / "d_a"
+    d_b = tmp_path / "d_b"
+    d_a.mkdir()
+    d_b.mkdir()
+    (d_a / "dup_one.txt").write_text("同一份内容\n", encoding="utf-8")
+    (d_b / "dup_two.txt").write_text("同一份内容\n", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [
+            "import",
+            str(d_a / "dup_one.txt"),
+            str(d_b / "dup_two.txt"),
+            "--workspace",
+            str(ws),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "跳过 dup_two.txt" in result.output
+    assert "resources/raw/dup_one.txt" in result.output
+    raw = ws / "resources" / "raw"
+    assert sorted(p.name for p in raw.iterdir() if p.name != ".gitkeep") == ["dup_one.txt"]
+    rows = parse_import_rows(ws)
+    assert len(rows) == 1
+    assert rows[0][2] == "resources/raw/dup_one.txt"
+
+
+def test_import_same_name_repair_updates_pending_row_in_place(tmp_path: Path) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = make_inbox(tmp_path, ["broken.pdf"])
+    old_bytes = (FIXTURES / "broken.pdf").read_bytes()
+    old_sha = hashlib.sha256(old_bytes).hexdigest()
+    first = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+    assert first.exit_code == 1, first.output
+    resources = ws / "RESOURCES.md"
+    resources.write_text(
+        resources.read_text(encoding="utf-8").replace("| 待补充 |", "| 扫描讲义 |"),
+        encoding="utf-8",
+    )
+    rows_before = parse_import_rows(ws)
+    assert len(rows_before) == 1
+    assert rows_before[0][4] == "待处理"
+
+    # 用户在原路径把坏 PDF 换成正常 PDF 后重跑
+    shutil.copy2(FIXTURES / "text-layer.pdf", inbox / "broken.pdf")
+    new_sha = hashlib.sha256((FIXTURES / "text-layer.pdf").read_bytes()).hexdigest()
+    second = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert second.exit_code == 0, second.output
+    assert "已转换 broken.pdf → resources/md/broken.md" in second.output
+    assert "同名修复" in second.output
+    raw = ws / "resources" / "raw"
+    raw_names = sorted(p.name for p in raw.iterdir() if p.name != ".gitkeep")
+    assert raw_names == sorted(["broken.pdf", f"broken.{old_sha[:8]}.pdf"])
+    assert (raw / "broken.pdf").read_bytes() == (FIXTURES / "text-layer.pdf").read_bytes()
+    assert (raw / f"broken.{old_sha[:8]}.pdf").read_bytes() == old_bytes
+    rows = parse_import_rows(ws)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row[0] == "broken"
+    assert row[1] == "PDF"
+    assert row[2] == "resources/raw/broken.pdf"
+    assert row[3].startswith("pymupdf ")
+    assert row[4] == "已转换"
+    assert row[5] == "扫描讲义"
+    assert row[6] == new_sha
+    md = ws / "resources" / "md" / "broken.md"
+    assert md.is_file()
+    md_text = md.read_text(encoding="utf-8")
+    first_line = md_text.splitlines()[0]
+    assert first_line.startswith('<!-- syllab:import source="resources/raw/broken.pdf"')
+    assert f'sha256="{new_sha}"' in first_line
+    assert "Syllab import fixture: text-layer PDF" in md_text
+
+    third = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert third.exit_code == 0, third.output
+    assert "跳过 broken.pdf" in third.output
+    assert len(parse_import_rows(ws)) == 1
+    assert sorted(p.name for p in raw.iterdir() if p.name != ".gitkeep") == raw_names
+
+
+def test_import_same_name_repair_updates_need_ocr_row_in_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = make_workspace(tmp_path)
+    inbox = make_inbox(tmp_path, ["scanned.pdf"])
+    monkeypatch.setattr(ocr_adapter, "find_mineru", lambda: None)
+    old_sha = hashlib.sha256((FIXTURES / "scanned.pdf").read_bytes()).hexdigest()
+    first = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+    assert first.exit_code == 1, first.output
+    rows_before = parse_import_rows(ws)
+    assert len(rows_before) == 1
+    assert rows_before[0][1] == "扫描PDF"
+    assert rows_before[0][4] == "需 OCR"
+
+    shutil.copy2(FIXTURES / "text-layer.pdf", inbox / "scanned.pdf")
+    new_sha = hashlib.sha256((FIXTURES / "text-layer.pdf").read_bytes()).hexdigest()
+    second = runner.invoke(app, ["import", str(inbox), "--workspace", str(ws)])
+
+    assert second.exit_code == 0, second.output
+    raw = ws / "resources" / "raw"
+    assert sorted(p.name for p in raw.iterdir() if p.name != ".gitkeep") == sorted(
+        ["scanned.pdf", f"scanned.{old_sha[:8]}.pdf"]
+    )
+    rows = parse_import_rows(ws)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row[1] == "PDF"
+    assert row[2] == "resources/raw/scanned.pdf"
+    assert row[3].startswith("pymupdf ")
+    assert row[4] == "已转换"
+    assert row[6] == new_sha
+    md = ws / "resources" / "md" / "scanned.md"
+    assert md.is_file()
+    assert f'sha256="{new_sha}"' in md.read_text(encoding="utf-8").splitlines()[0]

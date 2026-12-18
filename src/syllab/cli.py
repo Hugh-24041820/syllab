@@ -39,6 +39,23 @@ _IMPORT_TYPE_LABELS = {
     "html": "HTML",
     "txt": "TXT",
 }
+_MANAGED_IMPORT_DIRS = frozenset(
+    {
+        "resources",
+        "lessons",
+        "assets",
+        "records",
+        "reference",
+        "notes",
+        ".notes",
+        "site",
+        ".git",
+    }
+)
+_MANAGED_ROOT_FILES = frozenset(
+    {"MISSION.md", "syllabus.md", "RESOURCES.md", "review.md", "AGENTS.md"}
+)
+_PROVENANCE_SOURCE_RE = re.compile(r'^<!--\s*syllab:import\s+source="([^"]+)"')
 
 
 # ---------------------------------------------------------------------------
@@ -294,11 +311,19 @@ def _is_within(path: Path, directory: Path) -> bool:
     return path == directory or directory in path.parents
 
 
+def _is_managed_workspace_path(path: Path, ws: Path) -> bool:
+    """工作区受管路径：受管目录下的文件与根目录受管文件，不参与导入（§2）。"""
+    if path == ws or not _is_within(path, ws):
+        return False
+    parts = path.relative_to(ws).parts
+    if not parts:
+        return False
+    if parts[0] in _MANAGED_IMPORT_DIRS:
+        return True
+    return len(parts) == 1 and parts[0] in _MANAGED_ROOT_FILES
+
+
 def _collect_import_inputs(inputs: list[Path], ws: Path) -> list[Path]:
-    excluded = [
-        (ws / "resources" / "raw").resolve(),
-        (ws / "resources" / "md").resolve(),
-    ]
     files: list[Path] = []
     seen: set[Path] = set()
     for raw in inputs:
@@ -309,7 +334,7 @@ def _collect_import_inputs(inputs: list[Path], ws: Path) -> list[Path]:
             candidates = [path]
         for candidate in candidates:
             resolved = candidate.resolve()
-            if any(_is_within(resolved, directory) for directory in excluded):
+            if _is_managed_workspace_path(resolved, ws):
                 continue
             if resolved not in seen:
                 seen.add(resolved)
@@ -334,6 +359,65 @@ def _ensure_raw(raw_dir: Path, src: Path, sha: str) -> Path:
             return target
     shutil.copy2(src, target)
     return target
+
+
+def _md_owner(path: Path) -> str | None:
+    """读 md 首行溯源注释里的 source；不是本管线产物（或读不到）时返回 None。"""
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            first_line = fh.readline(8192)
+    except OSError:
+        return None
+    match = _PROVENANCE_SOURCE_RE.match(first_line)
+    return match.group(1) if match else None
+
+
+def _md_available(candidate: Path, source_rel: str) -> bool:
+    """md 路径可用：不存在，或已存在且溯源 source 就是本来源（重跑沿用原名）。"""
+    return not candidate.exists() or _md_owner(candidate) == source_rel
+
+
+def _resolve_md_path(md_dir: Path, raw_path: Path, sha: str, source_rel: str) -> Path:
+    """按 §2 冲突规则选 md 文件名：`<stem>.md` → `<stem>.<ext>.md` → `<stem>.<sha8>.md`。"""
+    stem = raw_path.stem
+    ext = raw_path.suffix.lstrip(".").lower()
+    candidates = [f"{stem}.md"]
+    if ext:
+        candidates.append(f"{stem}.{ext}.md")
+    candidates.extend([f"{stem}.{sha[:8]}.md", f"{stem}.{sha}.md"])
+    for name in candidates:
+        candidate = md_dir / name
+        if _md_available(candidate, source_rel):
+            return candidate
+    counter = 2
+    while True:
+        candidate = md_dir / f"{stem}.{sha[:8]}-{counter}.md"
+        if _md_available(candidate, source_rel):
+            return candidate
+        counter += 1
+
+
+def _archive_raw(raw_path: Path, old_sha: str) -> Path | None:
+    """同名修复：旧 raw 改名归档为 `<stem>.<旧sha8><ext>`，不覆盖已有归档。"""
+    if not raw_path.exists():
+        return None
+    old_sha = old_sha or _sha256_file(raw_path)
+    old_content_sha = _sha256_file(raw_path)
+    targets = [
+        raw_path.with_name(f"{raw_path.stem}.{old_sha[:8]}{raw_path.suffix}"),
+        raw_path.with_name(f"{raw_path.stem}.{old_sha}{raw_path.suffix}"),
+    ]
+    counter = 2
+    while True:
+        for target in targets:
+            if not target.exists():
+                raw_path.rename(target)
+                return target
+            if _sha256_file(target) == old_content_sha:
+                raw_path.unlink()
+                return target
+        targets = [raw_path.with_name(f"{raw_path.stem}.{old_sha[:8]}-{counter}{raw_path.suffix}")]
+        counter += 1
 
 
 def _md_is_valid(path: Path) -> bool:
@@ -366,36 +450,63 @@ def _import_one(
     raw_dir: Path,
     md_dir: Path,
     rows: list[dict[str, str]],
-    row_index: dict[tuple[str, str], dict[str, str]],
+    hash_index: dict[str, dict[str, str]],
+    source_index: dict[str, dict[str, str]],
+    offline: bool = False,
 ) -> tuple[dict[str, object], str, str]:
     try:
         sha = _sha256_file(src)
-        raw_path = _ensure_raw(raw_dir, src, sha)
-        source_rel = f"resources/raw/{raw_path.name}"
-        md_name = f"{raw_path.stem}.md"
-        md_rel = f"resources/md/{md_name}"
-        md_path = md_dir / md_name
-        existing = row_index.get((source_rel, sha))
-        if (
-            existing is not None
-            and existing["状态"] == importers.CONVERTED
-            and _md_is_valid(md_path)
-        ):
-            record: dict[str, object] = {
-                "source": source_rel,
-                "type": existing["类型"],
-                "tool": existing["转换工具+版本"],
-                "status": importers.CONVERTED,
-                "md": md_rel,
-                "reason": "已处理，跳过",
-                "sha256": sha,
-            }
-            return record, f"跳过 {src.name} → {md_rel}（已处理）", "skipped"
+        existing = hash_index.get(sha)
+        archive_note = ""
+        if existing is not None:
+            # 幂等键是 SHA-256（全局唯一）：同 hash 只认已有那一行（即使文件名不同）
+            source_rel = existing["来源"]
+            raw_path = raw_dir / Path(source_rel).name
+            if not raw_path.exists():
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, raw_path)
+            md_path = _resolve_md_path(md_dir, raw_path, sha, source_rel)
+            md_rel = f"resources/md/{md_path.name}"
+            if existing["状态"] == importers.CONVERTED and _md_is_valid(md_path):
+                if source_rel == f"resources/raw/{src.name}":
+                    reason = "已处理，跳过"
+                    line = f"跳过 {src.name} → {md_rel}（已处理）"
+                else:
+                    reason = f"与已登记来源 {source_rel} 同内容（跳过）"
+                    line = f"跳过 {src.name} → {reason}"
+                record: dict[str, object] = {
+                    "source": source_rel,
+                    "type": existing["类型"],
+                    "tool": existing["转换工具+版本"],
+                    "status": importers.CONVERTED,
+                    "md": md_rel,
+                    "reason": reason,
+                    "sha256": sha,
+                }
+                return record, line, "skipped"
+        else:
+            same_name_rel = f"resources/raw/{src.name}"
+            same_name_row = source_index.get(same_name_rel)
+            if same_name_row is not None and same_name_row["状态"] != importers.CONVERTED:
+                # 同名修复：旧行 待处理 / 需 OCR；旧 raw 改名归档，新 raw 用原名，原地更新旧行
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                raw_path = raw_dir / src.name
+                archived = _archive_raw(raw_path, same_name_row["SHA-256"])
+                shutil.copy2(src, raw_path)
+                source_rel = same_name_rel
+                existing = same_name_row
+                if archived is not None:
+                    archive_note = f"（同名修复：旧原件归档为 {archived.name}）"
+            else:
+                raw_path = _ensure_raw(raw_dir, src, sha)
+                source_rel = f"resources/raw/{raw_path.name}"
+        md_path = _resolve_md_path(md_dir, raw_path, sha, source_rel)
+        md_rel = f"resources/md/{md_path.name}"
         try:
             kind = importers.detect(raw_path).kind
         except OSError:
             kind = "unknown"
-        result = importers.convert(raw_path)
+        result = importers.convert(raw_path, offline=offline)
         type_label = _import_type_label(kind, result.status, result.tool)
         md_out: str | None = None
         if result.status == importers.CONVERTED:
@@ -419,19 +530,25 @@ def _import_one(
             "SHA-256": sha,
         }
         if existing is not None:
+            old_sha = existing["SHA-256"]
             existing.update(new_row)
             row = existing
+            if old_sha != sha and hash_index.get(old_sha) is row:
+                hash_index.pop(old_sha, None)
+            hash_index[sha] = row
+            source_index[source_rel] = row
         else:
             rows.append(new_row)
-            row_index[(source_rel, sha)] = new_row
+            hash_index[sha] = new_row
+            source_index[source_rel] = new_row
             row = new_row
         reason = result.reason
         if result.status == importers.CONVERTED:
-            line = f"已转换 {src.name} → {md_out}"
+            line = f"已转换 {src.name} → {md_out}{archive_note}"
             if reason:
                 line += f"（{reason}）"
         else:
-            line = f"{result.status} {src.name} → {reason or '转换失败'}"
+            line = f"{result.status} {src.name} → {reason or '转换失败'}{archive_note}"
         record = {
             "source": source_rel,
             "type": row["类型"],
@@ -493,17 +610,21 @@ def init(
 def import_cmd(
     inputs: list[Path] = typer.Argument(..., help="文件或目录，可多个"),
     workspace: Path = typer.Option(Path("."), "--workspace", help="课程工作区"),
-    offline: bool = typer.Option(False, "--offline", help="不调用模型与网络（P0 默认即离线）"),
+    offline: bool = typer.Option(
+        False, "--offline", help="不调用模型与网络（扫描 PDF 直接标需 OCR）"
+    ),
     json_output: bool = typer.Option(False, "--json", help="输出 JSON 数组"),
 ) -> None:
     """把资料原件与转换产物导入工作区并登记到 RESOURCES.md。"""
-    del offline  # P0 不接 LLM，默认即离线
     for raw in inputs:
         if not raw.expanduser().exists():
             typer.echo(f"输入不存在：{raw}")
             raise typer.Exit(2)
     ws = _resolve_workspace(workspace)
     files = _collect_import_inputs(inputs, ws)
+    if not files:
+        typer.echo("没有可导入的文件")
+        raise typer.Exit(2)
     raw_dir = ws / "resources" / "raw"
     md_dir = ws / "resources" / "md"
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -523,12 +644,20 @@ def import_cmd(
         )
         lines = _ensure_schema_marker(original.splitlines())
         rows = _parse_import_rows(lines)
-        row_index = {(row["来源"], row["SHA-256"]): row for row in rows}
+        hash_index: dict[str, dict[str, str]] = {}
+        source_index: dict[str, dict[str, str]] = {}
+        for row in rows:
+            if row["SHA-256"]:
+                hash_index.setdefault(row["SHA-256"], row)
+            if row["来源"]:
+                source_index.setdefault(row["来源"], row)
         records: list[dict[str, object]] = []
         output_lines: list[str] = []
         converted = pending = need_ocr = skipped = 0
         for src in files:
-            record, line, outcome = _import_one(src, raw_dir, md_dir, rows, row_index)
+            record, line, outcome = _import_one(
+                src, raw_dir, md_dir, rows, hash_index, source_index, offline=offline
+            )
             records.append(record)
             output_lines.append(line)
             if outcome == "skipped":

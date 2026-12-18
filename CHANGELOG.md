@@ -6,9 +6,9 @@
 
 ### Added
 
-- `syllab import <输入>... [--workspace <工作区>] [--offline] [--json]`：原件进 `resources/raw/`（SHA-256 去重、同名不同内容存 `<stem>.<sha8><suffix>`），转换产物进 `resources/md/<stem>.md`（首行溯源注释），`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表；重复运行幂等、坏文件不中断、退出码 0/1/2、临时文件 + `os.replace` 原子写与 `RESOURCES.md.lock`。
+- `syllab import <输入>... [--workspace <工作区>] [--offline] [--json]`：原件进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容存 `<stem>.<sha8><suffix>`，旧行 `待处理` / `需 OCR` 时同名修复），转换产物进 `resources/md/`（默认 `<stem>.md`，同 stem 不同扩展名冲突时 `<stem>.<ext>.md` / `<stem>.<sha8>.md`；首行溯源注释），`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（同一 SHA-256 只一行）；重复运行幂等、坏文件不中断、输入含工作区受管路径时跳过（过滤后为空 exit 2）、`--offline` 下扫描 PDF 不跑 OCR 直接 `需 OCR`、退出码 0/1/2、临时文件 + `os.replace` 原子写与 `RESOURCES.md.lock`。
 - `init` 模板新增 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 标题下加 `> schema: 2`，文末加 `## 导入资料` 7 列表头。
-- `tests/test_import.py`：覆盖探测路由、幂等重跑、坏文件不中断、RESOURCES 行完整与用途保留、同名不同内容、`--offline`、`--json`、锁超时与用法错误。
+- `tests/test_import.py`：覆盖探测路由、幂等重跑、坏文件不中断、RESOURCES 行完整与用途保留、同名不同内容与同名修复（`待处理` / `需 OCR`）、SHA-256 全局去重（跨文件名与单批）、md 名冲突（`<stem>.<ext>.md` / `<stem>.<sha8>.md` / `--json` 的 `md` 字段）、受管路径跳过与空输入 exit 2、`--offline` 屏蔽 MinerU、`--json`、锁超时与用法错误。
 - `scripts/verify.py` 增补 `docs/import.md` §9 的 S1 摄取断言（坏文件不中断、幂等重跑、`--offline`、init 模板）；断言 14 → 18 条，`--help` 命令数 8 → 9。
 - 验证技能 `.agents/skills/verify-syllab/`（SKILL.md + `references/feature-map.md`）、`scripts/verify.py`、`just verify` 与 `docs/verify.md`：一条命令产出 `verify-report/`（不入库）。
 - TRAE 项目规则 `.trae/rules/project_rules.md` 改为产品开发规则（uv run、测试驱动、验证口径）。
@@ -19,6 +19,14 @@
 
 - `scanned.pdf` fixture 改为位图化的中英两行文字，MinerU OCR 可识别出正文；`docs/import.md` §4 补充 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 等环境变量示例；`RESOURCES.md` 导入表分隔行与模板统一为 `|---|---|...|`。
 - 落地页命令计数对齐为 9 个命令；`pytest` 的 antiword 用例在配置 `SYLLAB_ANTIWORD` 后可运行（中文输出在 Windows antiword 下会变 `?`，断言只校验英文行）。
+
+### Fixed
+
+- `--offline` 真正屏蔽 MinerU：`importers.convert(path, *, offline=False)` 与 `pdf.convert` 透传 `offline`，无文本层的扫描 PDF 直接 `需 OCR`（reason 写明 `--offline` 跳过 OCR），不查找也不执行 MinerU。
+- `syllab import` 跳过工作区受管路径（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`），过滤后为空时打印「没有可导入的文件」并 exit 2，输入工作区本身不再把工程文件导进 `resources/raw/`。
+- md 名冲突按 `docs/import.md` §2 解决：先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`；`--json` 的 `md` 字段给实际相对路径，同一 source 重跑沿用原名。
+- SHA-256 改为全局幂等键：同 hash 不同文件名跳过（不复制 raw、不新增行，提示已登记来源），`RESOURCES.md` 导入表一个 hash 只一行；`已转换` 但 md 被删仍在原行重转。
+- 同名新内容（SHA-256 变了）且旧行（来源为该原文件名）状态为 `待处理` / `需 OCR` 时走同名修复：旧 raw 归档 `<stem>.<旧sha8>.<ext>`，新 raw 用原名，原地更新旧行（SHA-256 / 类型 / 工具 / 状态，保留「用途」），不新增行；旧行 `已转换` 仍按新版本（新 raw `<stem>.<sha8>.<ext>` + 新行）。
 
 ## [0.2.0] - 2026-12-06
 

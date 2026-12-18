@@ -133,6 +133,30 @@ def test_scanned_pdf_without_mineru_needs_ocr(monkeypatch: pytest.MonkeyPatch) -
     assert "MinerU" in result.reason
 
 
+def test_scanned_pdf_offline_skips_mineru_without_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail_find() -> str | None:
+        raise AssertionError("offline=True 不应查找 MinerU")
+
+    def fail_run(*args: object, **kwargs: object) -> str:
+        raise AssertionError("offline=True 不应执行 MinerU")
+
+    monkeypatch.setattr(ocr_adapter, "find_mineru", fail_find)
+    monkeypatch.setattr(ocr_adapter, "run_mineru", fail_run)
+    result = convert(FIXTURES / "scanned.pdf", offline=True)
+    assert result.status == NEED_OCR
+    assert result.tool == "—"
+    assert result.md_text == ""
+    assert "--offline" in result.reason
+    assert "跳过 OCR" in result.reason
+
+
+def test_pdf_text_layer_offline_still_converts() -> None:
+    result = convert(FIXTURES / "text-layer.pdf", offline=True)
+    assert result.status == CONVERTED
+    assert result.tool.startswith("pymupdf ")
+    assert "Syllab import fixture: text-layer PDF" in result.md_text
+
+
 def test_scanned_pdf_with_mineru_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ocr_adapter, "find_mineru", lambda: "/fake/mineru")
     monkeypatch.setattr(ocr_adapter, "version_of", lambda binary: "9.9.9")

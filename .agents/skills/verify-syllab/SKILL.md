@@ -21,7 +21,7 @@ uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个�
 uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
 uv run syllab status examples/c51-course    # exit 0，一屏学习台
 uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
-uv run pytest -q                            # 66 passed（配置 SYLLAB_ANTIWORD 后；未配时 1 例跳过，65 passed）
+uv run pytest -q                            # 79 passed（本机有 antiword 或配置 SYLLAB_ANTIWORD 后；未配时 1 例跳过，78 passed）
 uv run ruff check . && uv run ruff format --check .
 ```
 

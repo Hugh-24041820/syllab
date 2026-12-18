@@ -19,9 +19,9 @@ _UNSUPPORTED_REASONS: dict[str, str] = {
 }
 
 
-def _run_adapter(kind: str, path: Path) -> Result:
+def _run_adapter(kind: str, path: Path, *, offline: bool = False) -> Result:
     if kind == "pdf":
-        return pdf_adapter.convert(path)
+        return pdf_adapter.convert(path, offline=offline)
     if kind == "pptx":
         return pptx_adapter.convert(path)
     if kind == "docx":
@@ -37,15 +37,18 @@ def _run_adapter(kind: str, path: Path) -> Result:
     return Result(PENDING, reason=_UNSUPPORTED_REASONS.get(kind, _UNSUPPORTED_REASONS["unknown"]))
 
 
-def convert(path: str | Path) -> Result:
-    """探测并转换单个文件；任何失败都落成 `待处理` / `需 OCR` 的 Result。"""
+def convert(path: str | Path, *, offline: bool = False) -> Result:
+    """探测并转换单个文件；任何失败都落成 `待处理` / `需 OCR` 的 Result。
+
+    `offline=True` 时不调用模型与网络：扫描 PDF 直接落 `需 OCR`，不查也不跑 MinerU。
+    """
     src = Path(path)
     try:
         detection = detect(src)
     except OSError as exc:
         return Result(PENDING, reason=f"无法读取文件：{exc}")
     try:
-        result = _run_adapter(detection.kind, src)
+        result = _run_adapter(detection.kind, src, offline=offline)
     except Exception as exc:
         result = Result(PENDING, reason=f"转换异常：{type(exc).__name__}: {exc}")
     if result.status == CONVERTED and (not result.md_text.strip() or "\x00" in result.md_text):
