@@ -29,7 +29,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 复习 | `review <tmp>` exit 0，写出 review.md |
 | 导出 | `export <tmp>` exit 0，`site/index.html` + `site/lessons/*.html` ≥ 3 页 |
 | 导入 | 临时工作区 `init` → `import <inbox> --workspace <tmp>/c51-course`（`scanned.pdf` / `slides.pptx` / `legacy.doc` / `broken.pdf`）exit 1；`resources/raw/` 4 件；`RESOURCES.md` 4 行齐全、状态词合法、broken=待处理、已转换项有可读 md |
-| 幂等 | 去掉 `broken.pdf` 再跑：行数不增、输出含「跳过」；其余全已转换时 exit 0（本机缺 MinerU/antiword 时按 `docs/import.md` §7 为 exit 1） |
+| 幂等 | 去掉 `broken.pdf` 再跑：行数不增、输出含「跳过」；配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后其余全已转换 → exit 0（缺工具时按 `docs/import.md` §7 为 exit 1） |
 | 离线 | `import <inbox> --workspace <tmp> --offline` exit 0，产出 `resources/md/plain.md` |
 | 模板 | `init` 后含 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 含 `> schema: 2` |
 | 素材 | `docs/index.html`、`docs/assets/{poster,lesson,status}.png` 存在 |

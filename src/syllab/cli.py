@@ -253,7 +253,7 @@ def _parse_import_rows(lines: list[str]) -> list[dict[str, str]]:
 def _render_resources(lines: list[str], rows: list[dict[str, str]]) -> str:
     table_lines = [
         _render_table_row(_IMPORT_HEADER),
-        _render_table_row(["---"] * len(_IMPORT_HEADER)),
+        "|" + "|".join(["---"] * len(_IMPORT_HEADER)) + "|",
         *[_render_table_row([row.get(col, "") for col in _IMPORT_HEADER]) for row in rows],
     ]
     section_start = next(

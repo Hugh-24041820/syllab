@@ -82,10 +82,22 @@ def build_text_layer_pdf() -> None:
 def build_scanned_pdf() -> None:
     import pymupdf
 
+    # 先渲染成位图，再作为整页图片嵌入：最终 PDF 没有文本层，OCR 才能识别出字。
+    src = pymupdf.open()
+    try:
+        page = src.new_page(width=320, height=200)
+        page.insert_image(page.rect, stream=_png_bytes(160, 96))
+        page.draw_rect(pymupdf.Rect(16, 52, 304, 148), color=(1, 1, 1), fill=(1, 1, 1))
+        page.insert_text((28, 92), "Syllab OCR fixture", fontname="helv", fontsize=22)
+        page.insert_text((28, 130), "扫描件识别测试 定时器初值", fontname="china-s", fontsize=20)
+        png = page.get_pixmap(dpi=150).tobytes("png")
+    finally:
+        src.close()
+
     doc = pymupdf.open()
     try:
-        page = doc.new_page(width=240, height=180)
-        page.insert_image(page.rect, stream=_png_bytes(160, 96))
+        page = doc.new_page(width=320, height=200)
+        page.insert_image(page.rect, stream=png)
         doc.save(str(HERE / "scanned.pdf"), garbage=4, deflate=True)
     finally:
         doc.close()

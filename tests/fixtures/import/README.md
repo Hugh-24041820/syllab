@@ -5,7 +5,7 @@
 | 文件 | 内容 | 期望 |
 |---|---|---|
 | `text-layer.pdf` | 2 页自造文本层 PDF（中英文，pymupdf 内置字体） | `已转换`，md 含两页文本，工具 `pymupdf x.y` |
-| `scanned.pdf` | 1 页只有图片、无文本层的 PDF（用 `image.png` 同源 PNG 嵌入） | 无 MinerU → `需 OCR`；有 MinerU → `已转换` |
+| `scanned.pdf` | 1 页只有图片、无文本层的 PDF（渐变底 + 位图化的中英两行文字，OCR 可识别） | 无 MinerU → `需 OCR`；有 MinerU → `已转换`，md 含识别文字 |
 | `broken.pdf` | 截断的 PDF（只有 `%PDF-1.4` 头和残缺对象，无 xref） | `待处理`（解析失败原因） |
 | `slides.pptx` | 2 页幻灯片，每页有标题、正文要点与备注 | `已转换`（正文 + 备注） |
 | `notes.docx` | 标题（H1/H2）+ 段落 + 2×2 表格 + 结尾段落 | `已转换` |

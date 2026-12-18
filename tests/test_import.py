@@ -102,6 +102,8 @@ def test_import_converts_routes_and_registers_rows(tmp_path: Path) -> None:
     assert re.search(r'converted="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}"', first_line)
     assert "课谱导入测试 · 幻灯片一" in slides_md
 
+    resources_text = (ws / "RESOURCES.md").read_text(encoding="utf-8")
+    assert "|---|---|---|---|---|---|---|" in resources_text
     rows = parse_import_rows(ws)
     assert len(rows) == 3
     for row in rows:

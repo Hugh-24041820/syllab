@@ -15,6 +15,11 @@
 - 项目最终目标 `docs/项目目标.md`（reframe 输出：12 术语、3 邻域、约束、P0–P4、S1–S4 验收）+ `docs/决策记录.md` ADR-011；README Roadmap 改为指向该文件。
 - 项目规则补 3 行（多文件改动先列 3–5 步计划；改坏先写能变红的复现命令；对外文案/评审结论引 `verify-report` 或文件行）；`verify-syllab` description 精简为 29 字。
 
+### Changed
+
+- `scanned.pdf` fixture 改为位图化的中英两行文字，MinerU OCR 可识别出正文；`docs/import.md` §4 补充 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 等环境变量示例；`RESOURCES.md` 导入表分隔行与模板统一为 `|---|---|...|`。
+- 落地页命令计数对齐为 9 个命令；`pytest` 的 antiword 用例在配置 `SYLLAB_ANTIWORD` 后可运行（中文输出在 Windows antiword 下会变 `?`，断言只校验英文行）。
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

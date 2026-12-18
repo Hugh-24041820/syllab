@@ -89,6 +89,28 @@
 4. 文本层判定（默认，可调）：逐页抽字，平均每页可抽字符 **< 40** 视为无文本层。
 5. 缺工具时在输出里给可复制修复命令，**不自动安装**。例：`缺 MinerU：见 docs/import.md §4 / 安装后重跑`。
 
+### 环境变量
+
+工具不在 `PATH` 里时，用环境变量指定可执行文件路径（仍不自动安装）：
+
+| 变量 | 用途 | 示例 |
+|---|---|---|
+| `SYLLAB_MINERU` | 指定 MinerU 可执行文件 | `D:\MinerU\venv2\Scripts\mineru.exe` |
+| `SYLLAB_ANTIWORD` | 指定 antiword 可执行文件 | `C:\Program Files\Git\mingw64\bin\antiword.exe` |
+
+PowerShell 示例（本机 MinerU 走默认 hybrid-engine 后端，首次运行要等模型加载）：
+
+```powershell
+$env:CUDA_PATH = 'D:\MinerU\cuda-stub'
+$env:HF_HUB_DISABLE_SYMLINKS = '1'
+$env:MODELSCOPE_CACHE = 'D:\MinerU\models'
+$env:SYLLAB_MINERU = 'D:\MinerU\venv2\Scripts\mineru.exe'
+$env:SYLLAB_ANTIWORD = 'C:\Program Files\Git\mingw64\bin\antiword.exe'
+```
+
+- 缺 `CUDA_PATH` 时 MinerU 会报 `Can not find $env:CUDA_PATH`；按本机安装位置设置。
+- 模型缓存路径用 `MODELSCOPE_CACHE` 指定；Windows 上建议同时设 `HF_HUB_DISABLE_SYMLINKS=1`。
+
 ## 5. `--offline` 与 LLM 兜底
 
 - `--offline`：完全不调用模型与网络；未知 / 损坏 → `待处理`。

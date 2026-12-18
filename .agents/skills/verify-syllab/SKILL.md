@@ -21,7 +21,7 @@ uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个�
 uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
 uv run syllab status examples/c51-course    # exit 0，一屏学习台
 uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
-uv run pytest -q                            # 64 passed、1 skipped（无 antiword 时）
+uv run pytest -q                            # 65 passed（配置 SYLLAB_ANTIWORD 后；未配时 1 例跳过）
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -54,7 +54,7 @@ uv run syllab import <inbox> --workspace <tmpdir>/c51-course  # 写 resources/ra
 - `notes` 读 `.notes/*.jsonl`，页面笔记面板存在浏览器 localStorage，两者不互通；空笔记是正常输出不是 bug。
 - `export` 写 `<工作区>/site/`，不是仓库的 `docs/`；仓库的 `docs/` 是手维护的落地页。
 - 生成物（`docs/assets/*.png`、`docs/assets/video/*`）不要手改；改 HTML 源再重渲染。
-- `import` 退出码 1 不是崩溃：有 `待处理` / `需 OCR` 就是 1。本机无 MinerU → 扫描 PDF 标「需 OCR」；无 antiword → 旧 `.doc` 标「待处理」，所以去掉坏文件重跑仍可能是 1，按 `docs/import.md` §7 属正常。
+- `import` 退出码 1 不是崩溃：有 `待处理` / `需 OCR` 就是 1。本机无 MinerU → 扫描 PDF 标「需 OCR」；无 antiword → 旧 `.doc` 标「待处理」，所以去掉坏文件重跑仍可能是 1，按 `docs/import.md` §7 属正常；按 `docs/import.md` §4 配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后其余可转换，重跑为 exit 0。
 
 ## 功能地图
 
