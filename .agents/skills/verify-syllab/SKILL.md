@@ -15,17 +15,20 @@ uv run python scripts/verify.py
 只改某一处时，直接跑对应命令（都要 `uv run`，不要用全局 `python`）：
 
 ```bash
-uv run syllab --help                        # 10 个命令都在
+uv run syllab --help                        # 12 个命令都在
 uv run syllab check examples/c51-course     # 好样例：exit 0，0 错误 0 提醒
 uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个错误
 uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
 uv run syllab status examples/c51-course    # exit 0，一屏学习台
 uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
-uv run pytest -q                            # 157 例：本机没有 antiword 时 156 passed、1 例跳过；覆盖率 83%
+uv run syllab doctor examples/c51-course    # 体检：exit 0，8 项 ok/warn
+uv run syllab setup --list                  # 三组工具：已装 / 缺
+uv run syllab setup --dry-run --group core  # 只打印安装计划，不执行
+uv run pytest -q                            # 185 例：本机 PATH 无 antiword 时 184 passed、1 例跳过；覆盖率 83%
 uv run ruff check . && uv run ruff format --check .
 ```
 
-会写文件的命令（`init` / `review` / `export` / `import` / `serve` / `notes import`）不要在 `examples/` 上验证——`examples/c51-course/site/`、`resources/`、`RESOURCES.md` 与 `.notes/` 改动会进 git。用临时目录：
+会写文件的命令（`init` / `review` / `export` / `import` / `serve` / `notes import` / `setup`）不要在 `examples/` 上验证——`examples/c51-course/site/`、`resources/`、`RESOURCES.md` 与 `.notes/` 改动会进 git。`setup` 会真装依赖或写用户环境变量（`setx SYLLAB_ANTIWORD`），验证时用 `--dry-run` 或 `--list`。用临时目录：
 
 ```bash
 uv run syllab init c51 --path <tmpdir>          # 生成 <tmpdir>/c51-course
@@ -47,6 +50,7 @@ uv run syllab notes import <queue.jsonl> --workspace <tmpdir>/c51-course  # 合�
 - 改了课节模板或样式：检查公式没用 `$...$`、`notes-panel.*` 已引入、有 `.quiz` 块、没有前向引用——`check` 已覆盖这五条。
 - 改了 `import`：`just verify` 的 4 条 S1 断言（坏文件不中断 / 幂等重跑 / `--offline` / init 模板）必须过；坏文件要标「待处理」且不中断整批。
 - 改了笔记闭环：`uv run python scripts/s3_scenario.py` 必须 exit 0 并打印「S3 通过 8/8」；`just verify` 已含这条断言。手动链路是 `serve` → `POST /api/notes` → `.notes/*.jsonl` → `notes --json` → `review` 的 `## 笔记` → `export` 的 `review.html`。
+- 改了 `doctor` / `setup`：`doctor examples/c51-course` 必须 0 缺失、exit 0（可选工具缺只 `warn`）；`setup --list` 必须列出三组；`setup --dry-run --group core` 必须含 `pip` 且不执行；已装齐时真实 `setup --group core --yes` 只能打印「已就绪」，不许动环境。
 
 ## 常见骗人处（Gotchas）
 
@@ -58,6 +62,7 @@ uv run syllab notes import <queue.jsonl> --workspace <tmpdir>/c51-course  # 合�
 - `export` 写 `<工作区>/site/`，不是仓库的 `docs/`；仓库的 `docs/` 是手维护的落地页。
 - 生成物（`docs/assets/*.png`、`docs/assets/video/*`）不要手改；改 HTML 源再重渲染。
 - `import` 退出码 1 不是崩溃：有 `待处理` / `需 OCR` 就是 1。本机无 MinerU → 扫描 PDF 标「需 OCR」；无 antiword → 旧 `.doc` 标「待处理」，所以去掉坏文件重跑仍可能是 1，按 `docs/import.md` §7 属正常；按 `docs/import.md` §4 配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后其余可转换，重跑为 exit 0。
+- `doctor` 只有 `missing` 影响退出码（0 无缺失 / 1 有缺失 / 2 工作区不存在）；`mineru` / `antiword` 缺只 `warn`，不要当成失败。`setup` 不带 `--yes` 会等确认（交互输入 EOF 会 Abort），脚本里用 `--dry-run` 或 `--yes`；`--group ocr` 会下载 GB 级模型，验证时别真装。
 
 ## 功能地图
 

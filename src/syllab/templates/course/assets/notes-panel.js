@@ -56,7 +56,7 @@
     drawer.innerHTML = `
       <h3>记一条笔记</h3>
       <blockquote class="notes-quote" hidden></blockquote>
-      <textarea placeholder="${defaultPlaceholder}"></textarea>
+      <textarea placeholder="${defaultPlaceholder}" maxlength="2000"></textarea>
       <p class="notes-status" role="status" hidden></p>
       <div class="row">
         <button type="button" data-act="cancel">取消</button>

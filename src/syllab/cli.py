@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import importlib.metadata
+import importlib.util
 import json
 import os
 import re
 import shutil
 import socket
+import subprocess
+import sys
 import time
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from html import escape as html_escape
 from pathlib import Path
@@ -19,6 +24,9 @@ from rich.table import Table
 from rich.text import Text
 
 from . import importers
+from .importers.doc import find_antiword
+from .importers.doc import version_of as antiword_version
+from .importers.ocr import find_mineru
 from .notes_store import merge_notes, normalize_note, read_notes
 from .server import run_server
 
@@ -1222,6 +1230,402 @@ def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
         console.print(f"[red]无法写入 review.md：[/red]{out}（{exc}）")
         raise typer.Exit(2) from exc
     console.print(Panel(f"已生成：[bold]{out}[/bold]", title="课谱 · review", border_style="green"))
+
+
+# ---------------------------------------------------------------------------
+# setup / doctor（P1-3，规格见 docs/setup.md）
+# ---------------------------------------------------------------------------
+
+_SETUP_GROUPS = ("core", "ocr", "legacy-doc")
+_GROUP_TITLES = {
+    "core": "文本层 PDF / PPTX / DOCX",
+    "ocr": "扫描 PDF / MinerU OCR",
+    "legacy-doc": "旧 .doc / antiword",
+}
+_GROUP_CONTENTS = {
+    "core": "pymupdf、python-pptx、python-docx",
+    "ocr": "MinerU（mineru）",
+    "legacy-doc": "antiword（外部命令）",
+}
+_GROUP_SIZES = {
+    "core": "轻（几 MB）",
+    "ocr": "重（GB 级模型）",
+    "legacy-doc": "小（单文件）",
+}
+_CORE_TOOLS = (
+    ("pymupdf", "pymupdf"),
+    ("pptx", "python-pptx"),
+    ("docx", "python-docx"),
+)
+_MINERU_WARNING = (
+    "MinerU 体积大（GB 级）、首次运行会下载模型、耗时较长；已有安装可设 SYLLAB_MINERU 跳过安装"
+)
+_ANTIWORD_HINTS = (
+    "Ubuntu/Debian：sudo apt-get install -y antiword",
+    "macOS：brew install antiword",
+    "Windows（MSYS2）：pacman -S antiword",
+)
+_STATUS_STYLES = {"ok": "green", "missing": "red", "warn": "yellow"}
+_MIN_PYTHON = (3, 11)
+
+
+@dataclass
+class _Check:
+    id: str
+    status: str
+    detail: str
+    fix: str
+
+
+@dataclass
+class _Plan:
+    group: str
+    kind: str
+    lines: list[str]
+    argv: list[str] | None = None
+
+
+def _package_version(dist: str) -> str | None:
+    try:
+        return importlib.metadata.version(dist)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _pip_available() -> bool:
+    try:
+        return importlib.util.find_spec("pip") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _install_argv(packages: list[str]) -> list[str] | None:
+    """优先当前解释器的 pip；没有 pip 但有 uv 时退回 `uv pip install --python`。"""
+    if _pip_available():
+        return [sys.executable, "-m", "pip", "install", *packages]
+    uv = shutil.which("uv")
+    if uv:
+        return [uv, "pip", "install", "--python", sys.executable, *packages]
+    return None
+
+
+def _format_argv(argv: list[str]) -> str:
+    return " ".join(f'"{item}"' if " " in item else item for item in argv)
+
+
+def _run_command(argv: list[str]) -> int:
+    try:
+        return subprocess.run(argv, check=False).returncode
+    except OSError as exc:
+        typer.echo(f"执行失败：{exc}")
+        return 1
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _git_antiword_candidates() -> list[Path]:
+    """只探测 Git for Windows 自带位置，不改 PATH（docs/setup.md §1）。"""
+    program_files = Path(os.environ.get("PROGRAMFILES") or r"C:\Program Files")
+    git = program_files / "Git"
+    return [
+        git / "mingw64" / "bin" / "antiword.exe",
+        git / "ucrt64" / "bin" / "antiword.exe",
+        git / "usr" / "bin" / "antiword.exe",
+    ]
+
+
+def _find_git_antiword() -> Path | None:
+    return next((path for path in _git_antiword_candidates() if path.is_file()), None)
+
+
+def _doctor_checks(ws: Path) -> list[_Check]:
+    """8 项体检，顺序固定；只读不写、不联网。"""
+    checks: list[_Check] = []
+
+    missing_parts = [name for name in ("MISSION.md", "syllabus.md") if not (ws / name).is_file()]
+    if not (ws / "lessons").is_dir():
+        missing_parts.append("lessons/")
+    if missing_parts:
+        detail = (
+            f"缺 {missing_parts[0]}"
+            if len(missing_parts) == 1
+            else "缺 " + "、".join(missing_parts)
+        )
+        checks.append(
+            _Check(
+                "workspace",
+                "missing",
+                detail,
+                "syllab init <课程> --path <目录>",
+            )
+        )
+    else:
+        checks.append(_Check("workspace", "ok", "MISSION.md 等齐全", ""))
+
+    notes_name = next((name for name in (".notes", "notes") if (ws / name).is_dir()), None)
+    if notes_name is None:
+        checks.append(_Check("notes-dir", "warn", "首次保存建 .notes/", ""))
+    else:
+        checks.append(_Check("notes-dir", "ok", f"{notes_name}/", ""))
+
+    python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    if tuple(sys.version_info[:2]) >= _MIN_PYTHON:
+        checks.append(_Check("python", "ok", python_version, ""))
+    else:
+        checks.append(
+            _Check("python", "missing", f"{python_version}（需 3.11+）", "升级到 Python 3.11+")
+        )
+
+    for check_id, dist in _CORE_TOOLS:
+        version = _package_version(dist)
+        if version:
+            checks.append(_Check(check_id, "ok", version, ""))
+        else:
+            checks.append(
+                _Check(check_id, "missing", f"未安装 {dist}", "syllab setup --group core")
+            )
+
+    mineru = find_mineru()
+    if mineru:
+        checks.append(_Check("mineru", "ok", mineru, ""))
+    else:
+        checks.append(_Check("mineru", "warn", "未找到（扫描 PDF）", "syllab setup --group ocr"))
+
+    antiword = find_antiword()
+    if antiword:
+        version = antiword_version(antiword)
+        detail = (
+            Path(antiword).name if version == "unknown" else f"{version}（{Path(antiword).name}）"
+        )
+        checks.append(_Check("antiword", "ok", detail, ""))
+    elif _find_git_antiword() is None:
+        checks.append(
+            _Check("antiword", "warn", "未找到（旧 .doc）", "syllab setup --group legacy-doc")
+        )
+    else:
+        checks.append(
+            _Check("antiword", "warn", "Git 自带（未启用）", "syllab setup --group legacy-doc")
+        )
+    return checks
+
+
+def _group_ready(group: str) -> bool:
+    if group == "core":
+        return all(_package_version(dist) for _, dist in _CORE_TOOLS)
+    if group == "ocr":
+        return find_mineru() is not None
+    return find_antiword() is not None
+
+
+def _plan_group(group: str) -> _Plan:
+    if group == "core":
+        versions = {dist: _package_version(dist) for _, dist in _CORE_TOOLS}
+        missing = [dist for _, dist in _CORE_TOOLS if not versions[dist]]
+        if not missing:
+            detail = "、".join(f"{dist} {versions[dist]}" for _, dist in _CORE_TOOLS)
+            lines = [f"已就绪：{detail}"]
+            reinstall = _install_argv([dist for _, dist in _CORE_TOOLS])
+            if reinstall is not None:
+                lines.append(f"可重装：{_format_argv(reinstall)}")
+            return _Plan(group, "ready", lines)
+        argv = _install_argv(missing)
+        if argv is None:
+            manual = [sys.executable, "-m", "pip", "install", *missing]
+            return _Plan(
+                group,
+                "manual",
+                ["没有找到 pip 或 uv，请手动执行：", f"  {_format_argv(manual)}"],
+            )
+        return _Plan(group, "install", [f"命令：{_format_argv(argv)}"], argv)
+
+    if group == "ocr":
+        binary = find_mineru()
+        if binary:
+            lines = [f"已就绪：{binary}"]
+            reinstall = _install_argv(["mineru"])
+            if reinstall is not None:
+                lines.append(f"可重装：{_format_argv(reinstall)}")
+            return _Plan(group, "ready", lines)
+        argv = _install_argv(["mineru"])
+        if argv is None:
+            manual = [sys.executable, "-m", "pip", "install", "mineru"]
+            return _Plan(
+                group,
+                "manual",
+                ["没有找到 pip 或 uv，请手动执行：", f"  {_format_argv(manual)}"],
+            )
+        return _Plan(
+            group,
+            "install",
+            [f"命令：{_format_argv(argv)}", f"提醒：{_MINERU_WARNING}"],
+            argv,
+        )
+
+    binary = find_antiword()
+    if binary:
+        version = antiword_version(binary)
+        detail = binary if version == "unknown" else f"{version}（{binary}）"
+        return _Plan(group, "ready", [f"已就绪：{detail}"])
+    git_binary = _find_git_antiword()
+    if git_binary is not None:
+        argv = ["setx", "SYLLAB_ANTIWORD", str(git_binary)]
+        return _Plan(
+            group,
+            "setx",
+            [f"找到 Git 自带：{git_binary}", f"命令：{_format_argv(argv)}"],
+            argv,
+        )
+    return _Plan(
+        group,
+        "hint",
+        ["未找到 antiword，按平台安装：", *[f"  {hint}" for hint in _ANTIWORD_HINTS]],
+    )
+
+
+@app.command("doctor")
+def doctor_cmd(
+    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    json_output: bool = typer.Option(False, "--json", help="输出 JSON"),
+) -> None:
+    """体检工作区与可选工具，缺什么给可复制的修复命令。"""
+    expanded = workspace.expanduser()
+    if not expanded.exists():
+        typer.echo(f"工作区不存在：{workspace}")
+        raise typer.Exit(2)
+    ws = expanded.resolve()
+    checks = _doctor_checks(ws)
+    missing = sum(1 for check in checks if check.status == "missing")
+    if json_output:
+        payload = {
+            "ok": missing == 0,
+            "workspace": ws.name,
+            "checks": [asdict(check) for check in checks],
+        }
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        table = Table(title=f"课谱 · doctor · {ws.name}")
+        table.add_column("项目", style="cyan", no_wrap=True, width=9)
+        table.add_column("状态", no_wrap=True, width=7)
+        table.add_column("说明", width=19)
+        table.add_column("修复命令", width=32)
+        for check in checks:
+            style = _STATUS_STYLES[check.status]
+            table.add_row(
+                check.id,
+                f"[{style}]{check.status}[/{style}]",
+                check.detail,
+                check.fix or "—",
+            )
+        console.print(table)
+        git_binary = _find_git_antiword()
+        if git_binary is not None and find_antiword() is None:
+            console.print(f"\n提示：Git for Windows 自带 antiword（尚未启用）：\n  {git_binary}")
+            console.print(f'  启用：setx SYLLAB_ANTIWORD "{git_binary}"')
+        ok_count = sum(1 for check in checks if check.status == "ok")
+        warn_count = sum(1 for check in checks if check.status == "warn")
+        console.print(
+            f"\n共 {len(checks)} 项：{ok_count} 通过，{missing} 缺失，{warn_count} 可选未装。"
+        )
+        if missing:
+            console.print("[red]有必需项缺失，按「修复命令」处理后重跑 syllab doctor。[/red]")
+    if missing:
+        raise typer.Exit(1)
+
+
+@app.command("setup")
+def setup_cmd(
+    groups: list[str] = typer.Option(
+        None, "--group", help="工具组：core / ocr / legacy-doc，可重复"
+    ),
+    list_groups: bool = typer.Option(False, "--list", help="列出工具组与安装状态"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="只打印计划，不执行"),
+    yes: bool = typer.Option(False, "--yes", help="跳过确认"),
+) -> None:
+    """按工具组安装可选依赖（默认只装轻量的 core）。"""
+    selected = list(groups) if groups else ["core"]
+    unknown = [name for name in selected if name not in _SETUP_GROUPS]
+    if unknown:
+        typer.echo(f"未知工具组：{'、'.join(unknown)}（可选：core / ocr / legacy-doc）")
+        raise typer.Exit(2)
+
+    if list_groups:
+        table = Table(title="课谱 · setup 工具组")
+        table.add_column("工具组", style="cyan", no_wrap=True, width=10)
+        table.add_column("包含", width=33)
+        table.add_column("状态", no_wrap=True, width=4)
+        table.add_column("体积", style="dim", width=19)
+        for group in _SETUP_GROUPS:
+            status = "已装" if _group_ready(group) else "缺"
+            table.add_row(group, _GROUP_CONTENTS[group], status, _GROUP_SIZES[group])
+        console.print(table)
+        return
+
+    ordered = [name for name in _SETUP_GROUPS if name in selected]
+    plans = [_plan_group(name) for name in ordered]
+
+    typer.echo("课谱 · setup 计划")
+    for plan in plans:
+        typer.echo(f"  {plan.group}（{_GROUP_TITLES[plan.group]}）")
+        for line in plan.lines:
+            typer.echo(f"    {line}")
+    if dry_run:
+        typer.echo("\n（--dry-run：只打印计划，不执行）")
+        return
+    actionable = any(plan.kind in {"install", "setx", "manual"} for plan in plans)
+    if actionable and not yes and not typer.confirm("执行以上命令？", default=False):
+        typer.echo("已取消，未做任何改动。")
+        return
+
+    outcomes: list[str] = []
+    failures = 0
+    for plan in plans:
+        if plan.kind == "ready":
+            outcomes.append(f"{plan.group} 已就绪")
+            continue
+        if plan.kind == "hint":
+            outcomes.append(f"{plan.group} 待手动安装")
+            continue
+        if plan.kind == "manual":
+            failures += 1
+            outcomes.append(f"{plan.group} 失败（没有 pip / uv）")
+            continue
+        argv = plan.argv or []
+        if plan.kind == "setx":
+            if not _is_windows():
+                typer.echo(f"请手动执行：{_format_argv(argv)}")
+                outcomes.append(f"{plan.group} 待手动设置")
+                continue
+            code = _run_command(argv)
+            if code != 0:
+                failures += 1
+                typer.echo(f"setx 失败（退出码 {code}），请手动执行：{_format_argv(argv)}")
+                outcomes.append(f"{plan.group} 失败")
+                continue
+            typer.echo(f"已设置 SYLLAB_ANTIWORD={argv[2]}；新开终端生效。")
+            outcomes.append(f"{plan.group} 已就绪")
+            continue
+
+        code = _run_command(argv)
+        if code != 0:
+            failures += 1
+            outcomes.append(f"{plan.group} 失败（退出码 {code}）")
+            continue
+        if _group_ready(plan.group):
+            outcomes.append(f"{plan.group} 已装")
+            continue
+        failures += 1
+        outcomes.append(f"{plan.group} 失败（安装后仍未检测到）")
+        if plan.group == "ocr":
+            typer.echo("MinerU 不在 PATH：可设 SYLLAB_MINERU 指向 mineru 可执行文件。")
+        else:
+            typer.echo("安装后仍未检测到依赖，请重跑 syllab doctor 查看。")
+
+    border = "red" if failures else "green"
+    console.print(Panel("完成：" + "；".join(outcomes), title="课谱 · setup", border_style=border))
+    if failures:
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

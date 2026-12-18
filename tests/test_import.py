@@ -356,6 +356,7 @@ def test_import_workspace_itself_has_nothing_to_import(tmp_path: Path) -> None:
     (ws / "site" / "index.html").write_text("<h1>export</h1>\n", encoding="utf-8")
     (ws / "assets" / "extra.css").write_text("body{}\n", encoding="utf-8")
     (ws / "records" / "0002-记录.md").write_text("学会了：测试\n", encoding="utf-8")
+    (ws / "notes").mkdir()  # 模板 P1-3 起不再预建 notes/，旧工作区兼容仍需覆盖
     (ws / "notes" / "notes.jsonl").write_text("{}\n", encoding="utf-8")
 
     result = runner.invoke(app, ["import", str(ws), "--workspace", str(ws)])
@@ -374,6 +375,7 @@ def test_import_skips_managed_inputs_but_keeps_external_files(tmp_path: Path) ->
     extra.write_text("# 用户自己的 md\n", encoding="utf-8")
     (ws / ".notes").mkdir()
     (ws / ".notes" / "notes.jsonl").write_text("{}\n", encoding="utf-8")
+    (ws / "notes").mkdir()  # 模板 P1-3 起不再预建 notes/，旧工作区兼容仍需覆盖
     (ws / "site").mkdir()
     (ws / "site" / "index.html").write_text("<h1>export</h1>\n", encoding="utf-8")
     (ws / ".git").mkdir()

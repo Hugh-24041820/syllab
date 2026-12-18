@@ -41,12 +41,18 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | `review` | 按「学会了 / 卡点 / 下一步」生成 `review.md` | 可运行 |
 | `status` | 一屏学习台：进度、下一课、最近记录 | 可运行 |
 | `export` | 导出静态课程站到 `<工作区>/site/` | 可运行 |
+| `setup` | 按工具组安装可选依赖：`core`（默认）/ `ocr` / `legacy-doc`，支持 `--list` / `--dry-run` / `--yes` | 可运行 |
+| `doctor` | 体检工作区与可选工具共 8 项，缺什么给可复制的修复命令，支持 `--json` | 可运行 |
 
-退出码：0 成功，1 有错误（`import` 为有 `待处理` / `需 OCR`），2 用法错误。
+退出码：0 成功，1 有错误（`import` 为有 `待处理` / `需 OCR`，`doctor` 为有必需项缺失，`setup` 为安装失败），2 用法错误。
 
 `syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
-验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+
+`syllab setup` 按工具组装可选依赖：默认 `core`（pymupdf / python-pptx / python-docx，文本层 PDF、PPTX、DOCX）；`--group ocr` 装 MinerU（体积大、GB 级模型，必须显式点名并二次确认）；`--group legacy-doc` 不 pip，探测 PATH / `SYLLAB_ANTIWORD` / Git for Windows 自带路径，确认后 `setx SYLLAB_ANTIWORD "<path>"` 并提示新开终端生效，找不到就打印平台安装命令。`--list` 看三组状态，`--dry-run` 只打印可复制命令，不带 `--yes` 一律先确认。
+
+`syllab doctor` 体检 8 项（workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword），状态只用 `ok` / `missing` / `warn`，缺什么给一条可复制的修复命令，末尾汇总「共 8 项：X 通过，Y 缺失，Z 可选未装」；不写文件、不联网、不装东西。`--json` 输出 `{"ok":…,"workspace":…,"checks":[…]}`，退出码 0 无缺失、1 有缺失、2 用法错误。
 
 ## check 的五条规则
 
@@ -114,10 +120,10 @@ $ uv run syllab check examples/c51-course
 
 ## 现在做到哪
 
-- 10 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」。
+- 12 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 157 例（本机没有 antiword 时 156 passed、1 例跳过），覆盖率 83%；`just verify` 19/19 通过（2026-12-18，含 MinerU OCR 实测与 S3 笔记闭环）。
+- 测试：`uv run pytest -q` 185 例（本机没有 PATH 上的 antiword 时 184 passed、1 例跳过），覆盖率 83%；`just verify` 22/22 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环与 doctor/setup 断言）。
 
 ## 限制
 

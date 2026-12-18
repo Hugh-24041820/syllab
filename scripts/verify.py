@@ -31,6 +31,8 @@ COMMANDS = [
     "review",
     "import",
     "serve",
+    "setup",
+    "doctor",
 ]
 IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
 IMPORT_STATUSES = {"已转换", "待处理", "需 OCR"}
@@ -104,7 +106,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 10 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 12 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -389,7 +391,15 @@ def main() -> int:
         )
     )
 
-    # 12. 落地页与演示素材存在
+    # 12. setup / doctor（P1-3）：体检样例工作区、列工具组、只打印安装计划
+    step, _ = check("doctor 体检样例工作区", ["doctor", "examples/c51-course"], 0, ["ok"])
+    steps.append(step)
+    step, _ = check("setup 列出工具组", ["setup", "--list"], 0, ["core", "ocr", "legacy-doc"])
+    steps.append(step)
+    step, _ = check("setup 只打印计划", ["setup", "--dry-run", "--group", "core"], 0, ["pip"])
+    steps.append(step)
+
+    # 13. 落地页与演示素材存在
     pages = ROOT / "docs" / "index.html"
     assets = [
         ROOT / "docs" / "assets" / name for name in ("poster.png", "lesson.png", "status.png")

@@ -5,10 +5,10 @@
 
 ## init
 
-- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md（`> schema: 2` + `## 导入资料` 7 列表头）、lessons/、records/、reference/、assets/、notes/、resources/raw/、resources/md/（带 `.gitkeep`）。
+- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md（`> schema: 2` + `## 导入资料` 7 列表头）、lessons/、records/、reference/、assets/、resources/raw/、resources/md/（带 `.gitkeep`）。P1-3 起不再预建 `notes/`：首次保存笔记由服务创建 `.notes/`。
 - **用户怎么到达**：`syllab init c51`（在空目录里）。
 - **怎么驱动验证**：`uv run syllab init c51 --path <tmp>`，看 exit 0 与生成文件列表；接着 `check` 应得 4 个错误。
-- **哪里常骗人**：目录名固定 `<名字>-course`；`--path` 的父目录不存在会报错；模板里的 0002 是故意留错，别修。
+- **哪里常骗人**：目录名固定 `<名字>-course`；`--path` 的父目录不存在会报错；模板里的 0002 是故意留错，别修；模板已无 `notes/`，旧工作区若已有 `notes/` 仍优先使用它（`docs/notes.md` §2.1）。
 
 ## import
 
@@ -82,7 +82,14 @@
 
 ## 课节模板（src/syllab/templates/course/）
 
-- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary；`notes-panel.js` 保存时 `POST /api/notes`，失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」，队列非空可「导出 JSONL」。
+- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary；`notes-panel.js` 保存时 `POST /api/notes`，失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」，队列非空可「导出 JSONL」；抽屉 `<textarea maxlength="2000">` 与笔记正文上限对齐。模板不再预建 `notes/`。
 - **用户怎么到达**：`syllab init`，或直接看 `examples/c51-course`（真实样例）。
 - **怎么驱动验证**：`init` 到临时目录 → `check` 应得 4 个错误；`export` 后打开 `site/` 看渲染。
 - **哪里常骗人**：模板与 `examples/c51-course` 是两套样式（模板用 `quiz.js`，示例用 `lesson.js`），改一个不会自动同步另一个。
+
+## setup / doctor
+
+- **有什么**：`doctor [工作区] [--json]` 体检 8 项（workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword），状态 `ok` / `missing` / `warn`，缺什么给一条可复制的修复命令，末尾「共 8 项：X 通过，Y 缺失，Z 可选未装」；不写文件、不联网。`setup [--group core|ocr|legacy-doc]... [--list] [--dry-run] [--yes]` 默认 `core`，`ocr` 必须显式点名 + 确认（GB 级模型），`legacy-doc` 探测 PATH / `SYLLAB_ANTIWORD` / Git for Windows 自带路径，确认后 `setx` 或打印 apt/brew/pacman 命令。
+- **用户怎么到达**：装完 `uv sync` 后 `syllab doctor <工作区>` 看缺什么，再按 `fix` 跑 `syllab setup --group …`。
+- **怎么驱动验证**：`doctor examples/c51-course` exit 0 且 0 缺失；`setup --list` 三组齐全；`setup --dry-run --group core` 只打印 `pip` 命令；`tests/test_setup_doctor.py` 覆盖 8 项状态、退出码 0/1/2、`--json` 结构、答 N 取消、答 y 执行（mock 命令）、pip 缺失走 uv。
+- **哪里常骗人**：只有 `missing` 影响退出码（可选工具缺是 `warn`）；`setup` 不带 `--yes` 会等确认（非交互 EOF 会 Abort），验证用 `--dry-run` / `--list`；`--group ocr` 会下载 GB 级模型；`setup --group core` 已装齐时不执行任何命令，只打印「已就绪」。

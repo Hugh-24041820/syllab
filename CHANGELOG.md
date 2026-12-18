@@ -6,6 +6,11 @@
 
 ### Added
 
+- `syllab doctor [工作区] [--json]`：8 项体检（workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword），状态只用 `ok` / `missing` / `warn`，缺什么给一条可复制的修复命令；`--json` 输出 `{"ok","workspace","checks":[{id,status,detail,fix}]}`；不写文件、不联网；退出码 0 无缺失、1 有缺失、2 用法错误；antiword 只找到 Git for Windows 自带路径时提示 `setx SYLLAB_ANTIWORD`。
+- `syllab setup [--group core|ocr|legacy-doc]... [--list] [--dry-run] [--yes]`：默认 `core`（pymupdf / python-pptx / python-docx），`ocr` 装 MinerU 且必须显式点名 + 确认（文案含「GB 级、首次运行下载、可设 SYLLAB_MINERU 跳过」），`legacy-doc` 探测 PATH / `SYLLAB_ANTIWORD` / Git 自带路径 → 确认后 `setx SYLLAB_ANTIWORD` 或打印 apt/brew/pacman 安装命令；pip 优先 `[解释器, -m, pip, install]`，无 pip 有 uv 时退回 `uv pip install --python`，都没有则打印替代命令 exit 1；`--dry-run` 只打印计划，答 N 打印「已取消」exit 0。
+- `tests/test_setup_doctor.py`（23 例）：doctor 的 8 项状态与 0/1/2 退出码、`--json` 结构、notes-dir 与 Git antiword 的 warn、不写文件；setup 的 `--list`、默认组、`--dry-run`、未知组 exit 2、答 N 取消、答 y / `--yes` 执行（mock 命令）、pip 缺失走 uv、都缺 exit 1、legacy-doc 已就绪 / setx / 平台提示。
+- `scripts/verify.py` 增补 3 条断言（`doctor examples/c51-course` exit 0 且含 `ok`、`setup --list` 列出三组、`setup --dry-run --group core` exit 0 且含 `pip`），断言 19 → 22 条，`--help` 命令数 10 → 12。
+- 模板 `notes-panel.js` 的 `<textarea>` 加 `maxlength="2000"`，与笔记正文上限对齐（P1-4 评审 S5）。
 - `syllab serve [--workspace <工作区>] [--host 127.0.0.1] [--port 8765]`：本地笔记服务（只绑 loopback，端口占用中文报错 exit 2），静态托管 `<工作区>/lessons/`、`assets/` 并暴露 `/api/health`、`/api/notes`。
 - `syllab notes import <文件.jsonl> [--workspace <工作区>] [--json]`：逐行读离线队列，坏行跳过并记 `第 N 行：原因`，合法行整批并入 `.notes/*.jsonl`（补 `v:2` / `id` / `source:"page"` / `synced:true`，缺课号按文件名前缀补），按 id 与内容指纹幂等去重；退出码 0/1/2。
 - `syllab review` 末尾追加 `## 笔记`：按 `(lesson, ts)` 排序，`- [0001] “<quote 40 字>” → <note 80 字>`，无笔记写 `- 暂无。`。
@@ -24,6 +29,8 @@
 
 ### Changed
 
+- `syllab init` 模板不再预建 `notes/`（删 `templates/course/notes/.gitkeep`，按 `docs/notes.md` §2.1）：新工作区首次保存笔记写 `.notes/`；旧工作区与 `examples/c51-course` 的 `notes/` 仍按兼容规则读取。
+- README / 落地页 / 验证技能 / 功能地图同步命令数 10 → 12、断言数 19 → 22、测试数 157 → 185。
 - `syllab notes` 新增 `import` 分派与 `--workspace` 选项，同时保留 `syllab notes <工作区> --json` 旧写法（`--json` 放在位置参数后仍生效）。
 - 落地页与 README 命令计数 9 → 10；README「笔记不落盘到 CLI」的限制改写为现状（起 `serve` 直接落盘，`file://` 走队列 + `notes import`）。
 - `scanned.pdf` fixture 改为位图化的中英两行文字，MinerU OCR 可识别出正文；`docs/import.md` §4 补充 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 等环境变量示例；`RESOURCES.md` 导入表分隔行与模板统一为 `|---|---|...|`。

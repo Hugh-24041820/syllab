@@ -11,11 +11,11 @@ uv run pytest -q                 # 只跑测试
 uv run syllab check examples/c51-course   # 只查好样例
 ```
 
-## 判断标准（19 条断言）
+## 判断标准（22 条断言）
 
 | 类别 | 断言 |
 |---|---|
-| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve |
+| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve/setup/doctor |
 | 测试 | `pytest -q` exit 0，无 failed |
 | 静态 | `ruff check .` exit 0 |
 | 好样例 | `check examples/c51-course` exit 0，输出「全部通过」「0 个错误」 |
@@ -33,6 +33,9 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 离线 | `import <inbox> --workspace <tmp> --offline` exit 0，产出 `resources/md/plain.md` |
 | 模板 | `init` 后含 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 含 `> schema: 2` |
 | 闭环 | `python scripts/s3_scenario.py` exit 0，输出「S3 通过 8/8」（serve 起服务、`/api/notes` 落盘、`notes --json`、`review` 的 `## 笔记`、`export` 的 `review.html`、重复导入幂等） |
+| 体检 | `doctor examples/c51-course` exit 0，输出含 `ok`（8 项：workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword） |
+| 工具组 | `setup --list` exit 0，列出 core / ocr / legacy-doc |
+| 安装计划 | `setup --dry-run --group core` exit 0，输出含 `pip`，不执行安装 |
 | 素材 | `docs/index.html`、`docs/assets/{poster,lesson,status}.png` 存在 |
 
 ## 退出码约定
@@ -42,6 +45,8 @@ uv run syllab check examples/c51-course   # 只查好样例
 | `check` | 没有错误 | 有错误（坏样例就是 1） | 用法错误 |
 | `import` | 全部成功或跳过 | 至少一个 `待处理` / `需 OCR` | 用法错误（输入/工作区不存在、过滤后没有可导入文件、锁超时） |
 | `notes import` | 全部成功（含重复跳过） | 有非法行被跳过 | 用法错误（文件不存在 / 工作区无效） |
+| `doctor` | 没有 `missing`（可选工具缺只 `warn`） | 有 `missing`（工作区 / Python / core 包） | 用法错误（工作区不存在） |
+| `setup` | 成功 / 已就绪 / 用户取消 | 有命令执行失败，或安装后仍缺 | 用法错误（未知工具组） |
 | 其他 | 成功 | 执行出错 | 用法错误 |
 
 ## 什么算证据
