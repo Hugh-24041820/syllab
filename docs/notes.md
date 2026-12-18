@@ -21,6 +21,7 @@
 ### 2.1 目录解析（读与写用同一规则）
 
 1. `<ws>/.notes/` 存在 → 用它；否则 2. `<ws>/notes/` 存在 → 用它；否则 3. 写时创建 `<ws>/.notes/`（读时返回空）。
+   - P1-3 起：`syllab init` 模板**不再预建** `notes/`（删 `src/syllab/templates/course/notes/.gitkeep`）——新工作区按 3 写 `.notes/`；旧工作区与 `examples/c51-course` 的 `notes/` 仍按 2 兼容。
 2. 文件名 `<课号>.jsonl`（4 位数字，如 `0001.jsonl`）；课号取自笔记的 `lesson` 字段。
 3. 编码 UTF-8 无 BOM，**每行一个 JSON 对象**（LF 行尾、行内不换行）；读取忽略空行；写入一律追加（`open(path, "a", …)` 单次写整行 + `\n`，序列化 `json.dumps(obj, ensure_ascii=False, separators=(",", ":"))`）。
 
