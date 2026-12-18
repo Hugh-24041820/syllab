@@ -26,7 +26,7 @@ uv run syllab chat examples/c51-course      # 未配置 SYLLAB_API_* 时：exit 
 uv run syllab doctor examples/c51-course    # 体检：exit 0，8 项 ok/warn
 uv run syllab setup --list                  # 三组工具：已装 / 缺
 uv run syllab setup --dry-run --group core  # 只打印安装计划，不执行
-uv run pytest -q                            # 232 例：本机 PATH 无 antiword 时 231 passed、1 例跳过；覆盖率 85%
+uv run pytest -q                            # 240 例：本机 PATH 无 antiword 时 239 passed、1 例跳过；覆盖率 85%
 uv run ruff check . && uv run ruff format --check .
 ```
 

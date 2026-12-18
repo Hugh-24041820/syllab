@@ -151,7 +151,7 @@ $ uv run syllab check examples/c51-course
 - 14 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 232 例（本机没有 PATH 上的 antiword 时 231 passed、1 例跳过），覆盖率 85%；`just verify` 24/24 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2 与 chat 未配置断言）。
+- 测试：`uv run pytest -q` 240 例（本机没有 PATH 上的 antiword 时 239 passed、1 例跳过），覆盖率 85%；`just verify` 24/24 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2 与 chat 未配置断言）。
 
 ## 限制
 
