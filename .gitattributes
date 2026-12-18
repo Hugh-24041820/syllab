@@ -1,0 +1,6 @@
+# 导入 fixtures 里的二进制样例不做行尾转换（避免 Windows autocrlf 破坏 PDF/DOCX 字节）
+tests/fixtures/import/*.pdf binary
+tests/fixtures/import/*.doc binary
+tests/fixtures/import/*.docx binary
+tests/fixtures/import/*.pptx binary
+tests/fixtures/import/*.png binary
