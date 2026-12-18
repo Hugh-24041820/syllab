@@ -397,3 +397,24 @@ def test_build_server_accepts_loopback_hosts(tmp_path: Path, host: str) -> None:
         assert server.server_address[1] > 0
     finally:
         server.server_close()
+
+
+def test_build_server_rejects_port_in_use(tmp_path: Path) -> None:
+    first = build_server(tmp_path, "127.0.0.1", 0)
+    try:
+        port = int(first.server_address[1])
+        with pytest.raises(OSError):
+            build_server(tmp_path, "127.0.0.1", port)
+    finally:
+        first.server_close()
+
+
+def test_method_not_allowed_drains_small_body(running: tuple[Path, int]) -> None:
+    _, port = running
+    payload = b"x" * 65536
+    for _ in range(20):
+        status, headers, _ = request(
+            port, "POST", LESSON_PATH, payload, {"Content-Type": "text/plain"}
+        )
+        assert status == 405
+        assert headers["allow"] == "GET"

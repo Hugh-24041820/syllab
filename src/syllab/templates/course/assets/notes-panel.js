@@ -166,7 +166,7 @@
         };
         postNotes([note])
           .then((data) => {
-            if (data && data.saved === 1) {
+            if (data && (data.saved === 1 || data.skipped === 1)) {
               clear();
               setOpen(false);
             } else {

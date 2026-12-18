@@ -19,5 +19,5 @@
 ## 记录
 
 - 每学完一课，在 `records/` 写一份 `NNNN-<主题>.md`：学会了什么、卡在哪里、下一步。
-- 阅读时的疑问由笔记面板先写入浏览器 localStorage（v2 边界）；选中课节里的句子，点「记下这句」，笔记会带上原文。不要在课节 HTML 里手写笔记。
+- 阅读时的疑问通过笔记面板记录：运行 `syllab serve` 时直接写入 `notes/*.jsonl`（无 `notes/` 时用 `.notes/*.jsonl`）；连不上服务或 `file://` 打开时暂存浏览器 localStorage 队列，可「导出 JSONL」后用 `syllab notes import <文件>` 合并。选中课节里的句子点「记下这句」会带上原文。不要在课节 HTML 里手写笔记。
 - 不编造来源、不编造实验数据。

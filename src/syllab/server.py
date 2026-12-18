@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import json
 import mimetypes
+import os
 import socket
 from collections.abc import Callable, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,7 +31,8 @@ _STATIC_MIME = {
 
 class _NotesHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # Windows 下 SO_REUSEADDR 允许两进程同时绑同一端口，仅在 POSIX 启用。
+    allow_reuse_address = os.name != "nt"
 
 
 class _NotesHTTPServerV6(_NotesHTTPServer):
@@ -105,7 +107,26 @@ class _NotesHandler(BaseHTTPRequestHandler):
     ) -> None:
         self._send_bytes(status, text.encode("utf-8"), "text/plain; charset=utf-8", headers)
 
+    def _drain_body(self) -> None:
+        """排空小请求体，避免 Windows 回环连接回 405 时因未读字节触发 TCP RST。"""
+        if self.headers.get("Expect", "").lower() == "100-continue":
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if not (0 < length <= _MAX_BODY_BYTES):
+            return
+        prev_timeout = self.connection.gettimeout()
+        with contextlib.suppress(OSError):
+            self.connection.settimeout(0.2)
+            try:
+                self.rfile.read(length)
+            finally:
+                self.connection.settimeout(prev_timeout)
+
     def _method_not_allowed(self) -> None:
+        self._drain_body()
         if self._is_api():
             self._send_json(
                 405,

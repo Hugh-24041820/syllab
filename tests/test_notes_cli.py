@@ -102,6 +102,21 @@ def test_notes_import_lesson_falls_back_to_filename(tmp_path: Path) -> None:
     assert rows[0]["v"] == 2
 
 
+def test_notes_import_accepts_utf8_bom(tmp_path: Path) -> None:
+    course = make_course(tmp_path)
+    queue = tmp_path / "0001-bom.jsonl"
+    row = json.dumps(make_queue_note(note="PowerShell BOM"), ensure_ascii=False) + "\n"
+    queue.write_bytes(b"\xef\xbb\xbf" + row.encode("utf-8"))
+
+    result = runner.invoke(
+        app, ["notes", "import", str(queue), "--workspace", str(course), "--json"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"saved": 1, "skipped": 0, "duplicate": 0, "errors": []}
+    assert read_rows(course)[0]["note"] == "PowerShell BOM"
+
+
 def test_notes_import_is_idempotent(tmp_path: Path) -> None:
     course = make_course(tmp_path)
     fixed_id = "7c1b0a9e-4d2f-4e0b-9a3c-1f2e3d4c5b6a"
@@ -279,6 +294,21 @@ def test_review_appends_notes_sorted_and_truncated(tmp_path: Path) -> None:
     assert "- [0002] → 第二条" in review
 
 
+def test_review_collapses_multiline_note_and_quote(tmp_path: Path) -> None:
+    course = make_course(tmp_path)
+    write_note_rows(
+        course,
+        [make_note_row(quote="第一行\n第二行", note="问题\n## 伪造标题")],
+    )
+
+    result = runner.invoke(app, ["review", str(course)])
+
+    assert result.exit_code == 0, result.output
+    review = (course / "review.md").read_text(encoding="utf-8")
+    assert "- [0001] “第一行 第二行” → 问题 ## 伪造标题" in review
+    assert "\n## 伪造标题" not in review
+
+
 def test_review_notes_quote_empty_has_no_quote_segment(tmp_path: Path) -> None:
     course = make_course(tmp_path)
     write_note_rows(course, [make_note_row(note="只有正文")])
@@ -335,6 +365,20 @@ def test_export_renders_review_page_and_index_link(tmp_path: Path) -> None:
     assert "<h1>复习清单 · c51-course</h1>" in review_html
     assert "<h2>卡点</h2>" in review_html
     assert "<li>定时器 &lt;初值&gt; 怎么算</li>" in review_html
+
+
+def test_export_escapes_lesson_title(tmp_path: Path) -> None:
+    course = make_course(tmp_path)
+    (course / "lessons" / "0001-课程导览.html").write_text(
+        "<title>T & <script>x</script></title>", encoding="utf-8"
+    )
+
+    result = runner.invoke(app, ["export", str(course)])
+
+    assert result.exit_code == 0, result.output
+    index_html = (course / "site" / "index.html").read_text(encoding="utf-8")
+    assert "<script>x</script>" not in index_html
+    assert "T &amp; &lt;script&gt;x&lt;/script&gt;" in index_html
 
 
 def test_export_without_review_md_shows_hint(tmp_path: Path) -> None:

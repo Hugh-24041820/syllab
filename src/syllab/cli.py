@@ -887,13 +887,14 @@ def export(
         m = re.search(r"<title>(.*?)</title>", _read(p), re.S | re.I)
         if m:
             title = re.sub(r"\s+", " ", m.group(1)).strip()
-        items.append(f'<li><a href="lessons/{p.name}">{title}</a></li>')
+        items.append(f'<li><a href="lessons/{p.name}">{html_escape(title)}</a></li>')
     items.append('<li><a href="review.html">复习清单 · 笔记与卡点</a></li>')
 
+    safe_name = html_escape(ws.name)
     index_html = f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>课谱 · {ws.name}</title>
+<title>课谱 · {safe_name}</title>
 <style>
 :root {{ color-scheme: dark; }}
 body {{ margin:0; font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:#0b1020; color:#e8eefc; }}
@@ -907,7 +908,7 @@ a:hover {{ background:#1a2340; }}
 footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
 </style>
 <main>
-<h1>课谱 · {ws.name}</h1>
+<h1>课谱 · {safe_name}</h1>
 <p class="lead">一条命令开一门课。把 AI 家教变成可检查、可复习的学习工程。</p>
 <ul>{"".join(items)}</ul>
 <footer>由 <code>syllab export</code> 生成 · {len(lessons)} 课</footer>
@@ -922,7 +923,7 @@ footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
     review_page = f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>复习清单 · {ws.name}</title>
+<title>复习清单 · {safe_name}</title>
 <style>
 :root {{ color-scheme: dark; }}
 body {{ margin:0; font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:#0b1020; color:#e8eefc; }}
@@ -1121,7 +1122,8 @@ def _notes_import(file: Path, workspace: Path, json_output: bool) -> None:
         typer.echo(f"文件不存在：{file}")
         raise typer.Exit(2)
     try:
-        text = source.read_text(encoding="utf-8")
+        # 兼容 Windows PowerShell 5.1 默认写入的 UTF-8 BOM。
+        text = source.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as exc:
         typer.echo(f"无法读取文件：{file}（{exc}）")
         raise typer.Exit(2) from exc
@@ -1204,8 +1206,8 @@ def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
     else:
         for row in note_rows:
             lesson_label = str(row.get("lesson") or "").strip()
-            quote = str(row.get("quote") or "").strip()
-            body = str(row.get("note") or "").strip()
+            quote = re.sub(r"\s+", " ", str(row.get("quote") or "")).strip()
+            body = re.sub(r"\s+", " ", str(row.get("note") or "")).strip()
             entry = f"- [{lesson_label}]"
             if quote:
                 entry += f" “{_truncate(quote, 40)}”"
