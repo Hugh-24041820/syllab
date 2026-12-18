@@ -29,6 +29,7 @@ COMMANDS = [
     "lesson",
     "notes",
     "review",
+    "handoff",
     "import",
     "serve",
     "setup",
@@ -36,6 +37,16 @@ COMMANDS = [
 ]
 IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
 IMPORT_STATUSES = {"已转换", "待处理", "需 OCR"}
+HANDOFF_SECTIONS = [
+    "## 1. 四问速答",
+    "## 2. 使命（MISSION.md）",
+    "## 3. 课程进度",
+    "## 4. 卡点与未解决笔记",
+    "## 5. 下一步",
+    "## 6. 教学口径与约束",
+    "## 7. 术语表（已学范围）",
+]
+HANDOFF_QUICK_LABELS = ("- 学到哪：", "- 卡在什么概念：", "- 下一课：", "- 教学口径：")
 
 
 @dataclass
@@ -106,7 +117,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 12 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 13 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -184,6 +195,41 @@ def main() -> int:
     steps.append(step)
     step, _ = check("notes 可运行", ["notes", "examples/c51-course"], 0, [])
     steps.append(step)
+
+    # 8b. handoff S2：7 节齐全、四问速答 4 行非空、含 0001/0002，且不写文件
+    handoff_file = ROOT / "examples/c51-course/handoff.md"
+    had_handoff = handoff_file.exists()
+    proc = run([python, "-m", "syllab", "handoff", "--stdout", "examples/c51-course"])
+    out = proc.stdout + proc.stderr
+    problems = []
+    missing_sections = [title for title in HANDOFF_SECTIONS if title not in out]
+    if missing_sections:
+        problems.append("缺节标题：" + "、".join(missing_sections))
+    quick_block = (
+        out.split("## 1. 四问速答", 1)[1].split("## 2.", 1)[0] if "## 1. 四问速答" in out else ""
+    )
+    quick_lines = [
+        line.strip() for line in quick_block.splitlines() if line.strip().startswith("- ")
+    ]
+    for label in HANDOFF_QUICK_LABELS:
+        matched = next((line for line in quick_lines if line.startswith(label)), None)
+        if matched is None or not matched[len(label) :].strip():
+            problems.append(f"四问速答缺内容：{label}")
+    for needle in ("0001", "0002"):
+        if needle not in out:
+            problems.append(f"输出不含 {needle}")
+    if not had_handoff and handoff_file.exists():
+        problems.append("--stdout 不应写出 examples/c51-course/handoff.md")
+    steps.append(
+        Step(
+            "handoff 交接包 S2 四问",
+            "syllab handoff --stdout examples/c51-course",
+            proc.returncode,
+            proc.returncode == 0 and not problems,
+            "exit 0；7 个节标题齐全；四问速答 4 行非空；含 0001 与 0002；不写文件",
+            "; ".join(problems) if problems else tail(out, 8),
+        )
+    )
 
     # 9. 在临时目录走一遍 init → check → review → export（不污染仓库）
     with tempfile.TemporaryDirectory(prefix="syllab-verify-") as tmp:

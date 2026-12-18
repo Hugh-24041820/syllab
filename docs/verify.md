@@ -11,11 +11,11 @@ uv run pytest -q                 # 只跑测试
 uv run syllab check examples/c51-course   # 只查好样例
 ```
 
-## 判断标准（22 条断言）
+## 判断标准（23 条断言）
 
 | 类别 | 断言 |
 |---|---|
-| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve/setup/doctor |
+| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve/setup/doctor/handoff |
 | 测试 | `pytest -q` exit 0，无 failed |
 | 静态 | `ruff check .` exit 0 |
 | 好样例 | `check examples/c51-course` exit 0，输出「全部通过」「0 个错误」 |
@@ -24,6 +24,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 提示词 | `lesson 0001 examples/c51-course` exit 0，且工作区文件列表不变 |
 | 学习台 | `status examples/c51-course` exit 0，输出「今日学习台」 |
 | 笔记 | `notes examples/c51-course` exit 0 |
+| 交接包 | `handoff --stdout examples/c51-course` exit 0，输出 7 个节标题、四问速答 4 行非空、含 0001 与 0002，且不写文件 |
 | 新建 | `init c51 --path <tmp>` exit 0，生成 MISSION.md / syllabus.md / lessons/ |
 | 模板 | 新建工作区 `check` exit 1，4 个错误 |
 | 复习 | `review <tmp>` exit 0，写出 review.md |
@@ -47,6 +48,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | `notes import` | 全部成功（含重复跳过） | 有非法行被跳过 | 用法错误（文件不存在 / 工作区无效） |
 | `doctor` | 没有 `missing`（可选工具缺只 `warn`） | 有 `missing`（工作区 / Python / core 包） | 用法错误（工作区不存在） |
 | `setup` | 成功 / 已就绪 / 用户取消 | 有命令执行失败，或安装后仍缺 | 用法错误（未知工具组） |
+| `handoff` | 生成成功（`--stdout` 只打印） | — | 用法错误（工作区无效 / 笔记 JSON 损坏 / 无法写入） |
 | 其他 | 成功 | 执行出错 | 用法错误 |
 
 ## 什么算证据

@@ -24,6 +24,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import importers
+from .handoff import build_handoff, handoff_summary, plan_lessons
 from .importers.doc import find_antiword
 from .importers.doc import version_of as antiword_version
 from .importers.ocr import find_mineru
@@ -65,7 +66,7 @@ _MANAGED_IMPORT_DIRS = frozenset(
     }
 )
 _MANAGED_ROOT_FILES = frozenset(
-    {"MISSION.md", "syllabus.md", "RESOURCES.md", "review.md", "AGENTS.md"}
+    {"MISSION.md", "syllabus.md", "RESOURCES.md", "review.md", "AGENTS.md", "handoff.md"}
 )
 _PROVENANCE_SOURCE_RE = re.compile(r'^<!--\s*syllab:import\s+source="([^"]+)"')
 
@@ -108,36 +109,7 @@ def _plan_lessons(workspace: Path) -> list[dict[str, object]]:
     if not syllabus.is_file():
         console.print(f"[red]缺少 syllabus.md：[/red]{syllabus}")
         raise typer.Exit(2)
-
-    lessons: list[dict[str, object]] = []
-    for line in _read(syllabus).splitlines():
-        stripped = line.strip()
-        # 兼容 syllabus.md 的表格写法：| 0001 | 主题 | 前置 | 学完证据 |
-        if stripped.startswith("|"):
-            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-            if len(cells) >= 3 and re.fullmatch(r"\d{4}", cells[0]):
-                lessons.append(
-                    {
-                        "number": cells[0],
-                        "title": cells[1],
-                        "prerequisites": re.findall(r"\d{4}", cells[2]),
-                    }
-                )
-            continue
-
-        match = re.match(r"^\s*[-*]\s*(\d{4})\s+(.+)$", line)
-        if not match:
-            continue
-        number, rest = match.group(1), match.group(2)
-        prerequisite_match = re.search(r"（\s*前置\s*[:：]\s*([^）]+)）", rest)
-        prerequisites: list[str] = []
-        if prerequisite_match:
-            title = rest[: prerequisite_match.start()].strip()
-            prerequisites = re.findall(r"\d{4}", prerequisite_match.group(1))
-        else:
-            title = rest.strip()
-        lessons.append({"number": number, "title": title, "prerequisites": prerequisites})
-    return lessons
+    return plan_lessons(workspace)
 
 
 def _read(path: Path) -> str:
@@ -1230,6 +1202,45 @@ def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
         console.print(f"[red]无法写入 review.md：[/red]{out}（{exc}）")
         raise typer.Exit(2) from exc
     console.print(Panel(f"已生成：[bold]{out}[/bold]", title="课谱 · review", border_style="green"))
+
+
+@app.command()
+def handoff(
+    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    out: Path = typer.Option(
+        Path("handoff.md"), "--out", help="输出路径（默认 <工作区>/handoff.md）"
+    ),
+    stdout: bool = typer.Option(False, "--stdout", help="只打印交接包，不写文件"),
+    json_output: bool = typer.Option(False, "--json", help="输出 JSON 摘要"),
+) -> None:
+    """生成零上下文新会话必读的交接包 handoff.md（7 节）。"""
+    ws = _resolve_workspace(workspace)
+    try:
+        text = build_handoff(ws)
+        summary = handoff_summary(ws)
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(2) from exc
+    out_path = out.expanduser()
+    target = out_path if out_path.is_absolute() else ws / out_path
+    try:
+        display = target.resolve().relative_to(ws.resolve()).as_posix()
+    except ValueError:
+        display = str(target.resolve())
+    summary["path"] = display
+    if not stdout:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _atomic_write_text(target, text)
+        except OSError as exc:
+            console.print(f"[red]无法写入交接包：[/red]{target}（{exc}）")
+            raise typer.Exit(2) from exc
+    if json_output:
+        typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
+    elif stdout:
+        typer.echo(text, nl=False)
+    else:
+        typer.echo(f"已生成交接包：{target}（{summary['chars']} 字）")
 
 
 # ---------------------------------------------------------------------------

@@ -6,6 +6,10 @@
 
 ### Added
 
+- `syllab handoff [工作区] [--out <路径>] [--stdout] [--json]`：读 MISSION / syllabus / records / 笔记 / glossary，确定性生成 7 节交接包 `handoff.md`（四问速答 / 使命 / 进度 / 卡点与未解决笔记 / 下一步 / 教学口径与约束 / 术语表；全文 ≤ 4000 字，超限按 §7 → §2 → §4 笔记条数截断）；进度按 `records/^<课号>-.*\.md$` 判已完成、仅 `<课号>.jsonl` 无 record 判在学；卡点最近 3 条与下一步记录最近 2 条（各 120 字）；未解决笔记最多 8 条按 `(lesson, ts)` 倒序（quote 30 / note 60）；缺文件写占位（`（缺 MISSION.md）` / `- 暂无。`）；`--stdout` 不写文件，`--json` 输出 `{path,schema,chars,lessons_total,done,next,notes}`；退出码 0/2（工作区无效 / 笔记 JSON 损坏 / 无法写入）；`handoff.md` 加入 `_MANAGED_ROOT_FILES`，`syllab import` 跳过。
+- `src/syllab/handoff.py`：`build_handoff(ws)` / `handoff_summary(ws)`；`plan_lessons` 抽到该模块供 `cli._plan_lessons` 反向调用（无循环 import），笔记用 `notes_store.read_notes`。
+- `tests/test_handoff.py`（20 例）：7 节齐全与四问速答 4 行非空、进度 完成/在学/未开始（`.notes` 与 `notes`）、先补前置与全部完成、卡点最近 3 条与 120 字截断、下一步最近 2 条截断、笔记 ≤ 8 条倒序与 quote 空写法 / 30-60 截断、空工作区占位、`--stdout` 不写文件、`--json` 字段与 `--out`、重跑除生成时间外一致、`import` 跳过 `handoff.md`、无效工作区与坏笔记 exit 2、MISSION/边界/术语截断与 20 词上限、全文 4000 字上限与截断顺序。
+- `scripts/verify.py` 增补 S2 断言（`handoff --stdout examples/c51-course` exit 0、7 个节标题齐全、四问速答 4 行非空、含 0001 与 0002、不写文件），断言 22 → 23 条，`--help` 命令数 12 → 13。
 - `syllab doctor [工作区] [--json]`：8 项体检（workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword），状态只用 `ok` / `missing` / `warn`，缺什么给一条可复制的修复命令；`--json` 输出 `{"ok","workspace","checks":[{id,status,detail,fix}]}`；不写文件、不联网；退出码 0 无缺失、1 有缺失、2 用法错误；antiword 只找到 Git for Windows 自带路径时提示 `setx SYLLAB_ANTIWORD`。
 - `syllab setup [--group core|ocr|legacy-doc]... [--list] [--dry-run] [--yes]`：默认 `core`（pymupdf / python-pptx / python-docx），`ocr` 装 MinerU 且必须显式点名 + 确认（文案含「GB 级、首次运行下载、可设 SYLLAB_MINERU 跳过」），`legacy-doc` 探测 PATH / `SYLLAB_ANTIWORD` / Git 自带路径 → 确认后 `setx SYLLAB_ANTIWORD` 或打印 apt/brew/pacman 安装命令；pip 优先 `[解释器, -m, pip, install]`，无 pip 有 uv 时退回 `uv pip install --python`，都没有则打印替代命令 exit 1；`--dry-run` 只打印计划，答 N 打印「已取消」exit 0。
 - `tests/test_setup_doctor.py`（23 例）：doctor 的 8 项状态与 0/1/2 退出码、`--json` 结构、notes-dir 与 Git antiword 的 warn、不写文件；setup 的 `--list`、默认组、`--dry-run`、未知组 exit 2、答 N 取消、答 y / `--yes` 执行（mock 命令）、pip 缺失走 uv、都缺 exit 1、legacy-doc 已就绪 / setx / 平台提示。
@@ -29,6 +33,7 @@
 
 ### Changed
 
+- README / 落地页 / 验证技能 / 功能地图同步命令数 12 → 13、断言数 22 → 23、测试数 185 → 205；`docs/index.html` 把 `handoff` 从「还没做」移到「已验证」（可选直连模式与换模型防呆、`mcp` 仍未做）。
 - `syllab init` 模板不再预建 `notes/`（删 `templates/course/notes/.gitkeep`，按 `docs/notes.md` §2.1）：新工作区首次保存笔记写 `.notes/`；旧工作区与 `examples/c51-course` 的 `notes/` 仍按兼容规则读取。
 - README / 落地页 / 验证技能 / 功能地图同步命令数 10 → 12、断言数 19 → 22、测试数 157 → 185。
 - `syllab notes` 新增 `import` 分派与 `--workspace` 选项，同时保留 `syllab notes <工作区> --json` 旧写法（`--json` 放在位置参数后仍生效）。

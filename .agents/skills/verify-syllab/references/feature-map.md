@@ -66,6 +66,13 @@
 - **怎么驱动验证**：exit 0，输出含「今日学习台」；无记录时显示 0/3。
 - **哪里常骗人**：宽度依赖终端列数（`COLUMNS=100` 稳定）；无记录时显示空态，不是错误。
 
+## handoff
+
+- **有什么**：`syllab handoff [工作区] [--out <路径，默认 handoff.md>] [--stdout] [--json]` 读 MISSION / syllabus / records / 笔记 / glossary，确定性生成 7 节交接包 `handoff.md`（四问速答 / 使命 / 进度 / 卡点与未解决笔记 / 下一步 / 教学口径与约束 / 术语表；全文 ≤ 4000 字，超限按 §7 → §2 → §4 笔记截断）。进度：`records/<课号>-*.md` 已完成、仅 `<课号>.jsonl` 无 record 在学；卡点最近 3 条、下一步记录最近 2 条（各 120 字）；笔记最多 8 条按 `(lesson, ts)` 倒序（quote 30 / note 60）；缺文件写占位（`（缺 MISSION.md）` / `- 暂无。`）。`handoff.md` 是受管根文件，`import` 跳过。
+- **用户怎么到达**：`syllab handoff <工作区>`；只想看内容用 `--stdout`，脚本用 `--json`（`path/schema/chars/lessons_total/done/next/notes`）。
+- **怎么驱动验证**：`uv run syllab handoff --stdout examples/c51-course` 必须 exit 0、7 个节标题齐全、四问速答 4 行非空、含 `0001` 与 `0002` 且不写 `handoff.md`；`just verify` 已含 S2 断言；`tests/test_handoff.py` 覆盖 20 例（状态、截断、排序、占位、幂等、import 跳过、exit 2）。
+- **哪里常骗人**：默认会覆盖写 `<工作区>/handoff.md`，别对 `examples/c51-course` 直接跑；`--stdout` 不写文件；除「生成时间」一行外同状态重跑一致；缺文件/空 notes 是占位不是错误，笔记 JSON 坏掉才 exit 2；`--out` 相对路径按工作区解析。
+
 ## export
 
 - **有什么**：把工作区导出成静态课程站 `<工作区>/site/`（index.html + lessons/ + review.html）；`review.html` 读 `<工作区>/review.md` 做最小渲染（`#` / `##` / `-` / 段落，HTML 转义），顶部「← 返回首页」，缺文件时显示「还没有 review.md，先运行 syllab review」；首页加「复习清单」链接；不复制 `.notes/` 原文。
