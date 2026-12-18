@@ -5,10 +5,17 @@
 
 ## init
 
-- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md、lessons/、records/、reference/、assets/、notes/。
+- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md（`> schema: 2` + `## 导入资料` 7 列表头）、lessons/、records/、reference/、assets/、notes/、resources/raw/、resources/md/（带 `.gitkeep`）。
 - **用户怎么到达**：`syllab init c51`（在空目录里）。
 - **怎么驱动验证**：`uv run syllab init c51 --path <tmp>`，看 exit 0 与生成文件列表；接着 `check` 应得 4 个错误。
 - **哪里常骗人**：目录名固定 `<名字>-course`；`--path` 的父目录不存在会报错；模板里的 0002 是故意留错，别修。
+
+## import
+
+- **有什么**：原件按字节复制进 `resources/raw/`（SHA-256 去重，同名不同内容存 `<stem>.<sha8><suffix>`，只增不改）；转换产物写 `resources/md/<stem>.md`，首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256）；支持 `--offline` 与 `--json`；重复运行幂等、单文件失败不中断。
+- **用户怎么到达**：`syllab import <文件或目录>... --workspace <工作区>`（`--workspace` 省略时按 `_resolve_workspace` 规则解析）。
+- **怎么驱动验证**：临时 `init` 工作区 → 放入 `tests/fixtures/import/` 的 `scanned.pdf`、`slides.pptx`、`legacy.doc`、`broken.pdf` → `import` 应 exit 1、`resources/raw/` 4 件、`RESOURCES.md` 4 行齐全、broken=待处理、已转换项有可读 md → 去掉坏文件重跑，行数不增且输出含「跳过」；`--offline` 可运行。`just verify` 已含 4 条 S1 断言。
+- **哪里常骗人**：缺 MinerU → 扫描 PDF 标「需 OCR」；缺 antiword → 旧 `.doc` 标「待处理」；两者都会让退出码为 1，不是崩溃。写 `RESOURCES.md` 走临时文件 + `os.replace` 与 `RESOURCES.md.lock`，锁拿不到等 5 秒后 exit 2。别对 `examples/c51-course` 直接跑（会写 `resources/` 与 `RESOURCES.md`）。
 
 ## plan
 

@@ -6,7 +6,11 @@
 
 ### Added
 
-- 验证技能 `.agents/skills/verify-syllab/`（SKILL.md + `references/feature-map.md`）、`scripts/verify.py`、`just verify` 与 `docs/verify.md`：14 条断言，一条命令产出 `verify-report/`（不入库）。
+- `syllab import <输入>... [--workspace <工作区>] [--offline] [--json]`：原件进 `resources/raw/`（SHA-256 去重、同名不同内容存 `<stem>.<sha8><suffix>`），转换产物进 `resources/md/<stem>.md`（首行溯源注释），`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表；重复运行幂等、坏文件不中断、退出码 0/1/2、临时文件 + `os.replace` 原子写与 `RESOURCES.md.lock`。
+- `init` 模板新增 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 标题下加 `> schema: 2`，文末加 `## 导入资料` 7 列表头。
+- `tests/test_import.py`：覆盖探测路由、幂等重跑、坏文件不中断、RESOURCES 行完整与用途保留、同名不同内容、`--offline`、`--json`、锁超时与用法错误。
+- `scripts/verify.py` 增补 `docs/import.md` §9 的 S1 摄取断言（坏文件不中断、幂等重跑、`--offline`、init 模板）；断言 14 → 18 条，`--help` 命令数 8 → 9。
+- 验证技能 `.agents/skills/verify-syllab/`（SKILL.md + `references/feature-map.md`）、`scripts/verify.py`、`just verify` 与 `docs/verify.md`：一条命令产出 `verify-report/`（不入库）。
 - TRAE 项目规则 `.trae/rules/project_rules.md` 改为产品开发规则（uv run、测试驱动、验证口径）。
 - 项目最终目标 `docs/项目目标.md`（reframe 输出：12 术语、3 邻域、约束、P0–P4、S1–S4 验收）+ `docs/决策记录.md` ADR-011；README Roadmap 改为指向该文件。
 - 项目规则补 3 行（多文件改动先列 3–5 步计划；改坏先写能变红的复现命令；对外文案/评审结论引 `verify-report` 或文件行）；`verify-syllab` description 精简为 29 字。

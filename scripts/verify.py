@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT_DIR = ROOT / "verify-report"
-COMMANDS = ["init", "plan", "check", "status", "export", "lesson", "notes", "review"]
+COMMANDS = [
+    "init",
+    "plan",
+    "check",
+    "status",
+    "export",
+    "lesson",
+    "notes",
+    "review",
+    "import",
+]
+IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
+IMPORT_STATUSES = {"已转换", "待处理", "需 OCR"}
 
 
 @dataclass
@@ -54,6 +67,25 @@ def tail(text: str, lines: int = 6, width: int = 120) -> str:
     return "\n".join(ln[:width] for ln in picked)
 
 
+def parse_import_rows(workspace: Path) -> list[list[str]]:
+    text = (workspace / "RESOURCES.md").read_text(encoding="utf-8")
+    lines = text.splitlines()
+    if "## 导入资料" not in [line.strip() for line in lines]:
+        return []
+    start = [line.strip() for line in lines].index("## 导入资料")
+    rows: list[list[str]] = []
+    for line in lines[start + 1 :]:
+        if line.startswith("## "):
+            break
+        if not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells == IMPORT_HEADER or all(cell and set(cell) <= {"-", ":"} for cell in cells):
+            continue
+        rows.append(cells)
+    return rows
+
+
 def check(
     name: str, args: list[str], expected_exit: int, must: list[str], *, cwd: Path = ROOT
 ) -> tuple[Step, str]:
@@ -71,7 +103,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 8 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 9 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -211,7 +243,138 @@ def main() -> int:
             )
         )
 
-    # 10. 落地页与演示素材存在
+    # 10. import S1：坏文件不中断、RESOURCES 行完整、幂等、--offline、模板
+    fixtures_import = ROOT / "tests" / "fixtures" / "import"
+    with tempfile.TemporaryDirectory(prefix="syllab-verify-import-") as tmp:
+        tmp_path = Path(tmp)
+        proc = run([python, "-m", "syllab", "init", "c51", "--path", str(tmp_path)])
+        workspace = tmp_path / "c51-course"
+        template_text = (workspace / "RESOURCES.md").read_text(encoding="utf-8")
+        template_ok = (
+            proc.returncode == 0
+            and (workspace / "resources" / "raw" / ".gitkeep").is_file()
+            and (workspace / "resources" / "md" / ".gitkeep").is_file()
+            and "> schema: 2" in template_text
+        )
+
+        inbox = tmp_path / "inbox"
+        inbox.mkdir()
+        for name in ("scanned.pdf", "slides.pptx", "legacy.doc", "broken.pdf"):
+            shutil.copy2(fixtures_import / name, inbox / name)
+        proc = run([python, "-m", "syllab", "import", str(inbox), "--workspace", str(workspace)])
+        out = proc.stdout + proc.stderr
+        resources_text = (workspace / "RESOURCES.md").read_text(encoding="utf-8")
+        rows = parse_import_rows(workspace)
+        raw_names = sorted(
+            p.name for p in (workspace / "resources" / "raw").iterdir() if p.name != ".gitkeep"
+        )
+        problems: list[str] = []
+        if proc.returncode != 1:
+            problems.append(f"exit {proc.returncode} != 1")
+        if raw_names != ["broken.pdf", "legacy.doc", "scanned.pdf", "slides.pptx"]:
+            problems.append(f"raw 原件不对：{raw_names}")
+        if "> schema: 2" not in resources_text:
+            problems.append("RESOURCES.md 缺 > schema: 2")
+        if len(rows) != 4:
+            problems.append(f"导入资料行数 {len(rows)} != 4")
+        for row in rows:
+            if len(row) != 7 or not all(row):
+                problems.append(f"行不完整：{row}")
+                continue
+            if row[4] not in IMPORT_STATUSES:
+                problems.append(f"状态词非法：{row[4]}")
+            if not re.fullmatch(r"[0-9a-f]{64}", row[6]):
+                problems.append(f"SHA-256 非法：{row[6]}")
+            if row[4] == "已转换" and not re.search(r"\d", row[3]):
+                problems.append(f"工具+版本缺版本号：{row[3]}")
+        broken_rows = [r for r in rows if r[2].endswith("/broken.pdf")]
+        if not broken_rows or broken_rows[0][4] != "待处理":
+            problems.append("broken.pdf 未标待处理")
+        slides_rows = [r for r in rows if r[2].endswith("/slides.pptx")]
+        if not slides_rows or slides_rows[0][4] != "已转换":
+            problems.append("slides.pptx 未转换")
+        for row in rows:
+            if len(row) == 7 and row[4] == "已转换":
+                md = workspace / "resources" / "md" / f"{row[0]}.md"
+                if not md.is_file():
+                    problems.append(f"已转换但缺 md：{row[0]}")
+                    continue
+                md_text = md.read_text(encoding="utf-8")
+                if not md_text.startswith("<!-- syllab:import "):
+                    problems.append(f"md 首行缺溯源注释：{row[0]}")
+                if not md_text.strip():
+                    problems.append(f"md 为空：{row[0]}")
+        steps.append(
+            Step(
+                "import 坏文件不中断且行完整",
+                "syllab import <inbox> --workspace <tmp>/c51-course",
+                proc.returncode,
+                not problems,
+                "exit 1；raw 4 件；RESOURCES 4 行齐全；broken=待处理；已转换项有可读 md",
+                "; ".join(problems) if problems else tail(out, 3),
+            )
+        )
+
+        (inbox / "broken.pdf").unlink()
+        proc2 = run([python, "-m", "syllab", "import", str(inbox), "--workspace", str(workspace)])
+        out2 = proc2.stdout + proc2.stderr
+        rows2 = parse_import_rows(workspace)
+        remaining = [r for r in rows2 if len(r) == 7 and not r[2].endswith("/broken.pdf")]
+        all_converted = bool(remaining) and all(r[4] == "已转换" for r in remaining)
+        expected_exit = 0 if all_converted else 1
+        idempotent = (
+            proc2.returncode == expected_exit and "跳过" in out2 and len(rows2) == len(rows)
+        )
+        steps.append(
+            Step(
+                "import 幂等重跑",
+                "去掉 broken.pdf 后再跑 syllab import <inbox> --workspace <tmp>/c51-course",
+                proc2.returncode,
+                idempotent,
+                "行数不增、输出含「跳过」；其余全已转换时 exit 0（缺 OCR/antiword 工具时 exit 1）",
+                tail(out2, 3),
+            )
+        )
+
+        offline_inbox = tmp_path / "offline-inbox"
+        offline_inbox.mkdir()
+        shutil.copy2(fixtures_import / "plain.md", offline_inbox / "plain.md")
+        proc3 = run(
+            [
+                python,
+                "-m",
+                "syllab",
+                "import",
+                str(offline_inbox),
+                "--workspace",
+                str(workspace),
+                "--offline",
+            ]
+        )
+        offline_md = workspace / "resources" / "md" / "plain.md"
+        steps.append(
+            Step(
+                "import --offline 可运行",
+                "syllab import <offline-inbox> --workspace <tmp>/c51-course --offline",
+                proc3.returncode,
+                proc3.returncode == 0 and offline_md.is_file(),
+                "exit 0，不调用模型，产出 resources/md/plain.md",
+                tail(proc3.stdout + proc3.stderr, 3),
+            )
+        )
+
+        steps.append(
+            Step(
+                "init 模板含导入目录与 schema v2",
+                "init 后检查 resources/raw、resources/md、RESOURCES.md",
+                proc.returncode,
+                template_ok,
+                "resources/raw/.gitkeep、resources/md/.gitkeep 存在，RESOURCES.md 含 > schema: 2",
+                "ok" if template_ok else "缺导入目录或 schema 标记",
+            )
+        )
+
+    # 11. 落地页与演示素材存在
     pages = ROOT / "docs" / "index.html"
     assets = [
         ROOT / "docs" / "assets" / name for name in ("poster.png", "lesson.png", "status.png")

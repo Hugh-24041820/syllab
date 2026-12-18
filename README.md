@@ -32,6 +32,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | 命令 | 作用 | v2 状态 |
 |---|---|---|
 | `init` | 建立课程工作区：目标、资料、课节、记录、模板 | 可运行 |
+| `import` | 导入资料：原件进 `resources/raw/`、产物进 `resources/md/`、登记 `RESOURCES.md`，幂等、失败不中断，支持 `--offline` / `--json` | 可运行 |
 | `plan` | 按依赖顺序列出课节与前置，支持 `--json` | 可运行 |
 | `lesson` | 输出一课的生成提示词与验收标准，不写文件 | 可运行 |
 | `check` | 五条确定性规则 + 一条提醒，不调用模型 | 可运行 |
@@ -40,9 +41,11 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | `status` | 一屏学习台：进度、下一课、最近记录 | 可运行 |
 | `export` | 导出静态课程站到 `<工作区>/site/` | 可运行 |
 
-退出码：0 成功，1 有错误，2 用法错误。
+退出码：0 成功，1 有错误（`import` 为有 `待处理` / `需 OCR`），2 用法错误。
 
-验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+`syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 去重，同名不同内容存 `<stem>.<sha8><suffix>`，不改旧文件）；转换产物写 `resources/md/<stem>.md`，首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256）。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具。
+
+验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
 ## check 的五条规则
 
@@ -110,10 +113,10 @@ $ uv run syllab check examples/c51-course
 
 ## 现在做到哪
 
-- 8 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0。
-- 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式）。
+- 9 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，扫描 PDF 与旧 `.doc` 缺工具时分别标「需 OCR」/「待处理」。
+- 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 23 passed，覆盖率 73%（2026-12-06 集成记录）。
+- 测试：`uv run pytest -q` 64 passed、1 skipped（本机无 antiword 跳过 1 例），覆盖率 77%；`just verify` 18/18 通过（2026-12-18）。
 
 ## 限制
 

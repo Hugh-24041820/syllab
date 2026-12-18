@@ -11,11 +11,11 @@ uv run pytest -q                 # 只跑测试
 uv run syllab check examples/c51-course   # 只查好样例
 ```
 
-## 判断标准（14 条断言）
+## 判断标准（18 条断言）
 
 | 类别 | 断言 |
 |---|---|
-| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review |
+| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import |
 | 测试 | `pytest -q` exit 0，无 failed |
 | 静态 | `ruff check .` exit 0 |
 | 好样例 | `check examples/c51-course` exit 0，输出「全部通过」「0 个错误」 |
@@ -28,6 +28,10 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 模板 | 新建工作区 `check` exit 1，4 个错误 |
 | 复习 | `review <tmp>` exit 0，写出 review.md |
 | 导出 | `export <tmp>` exit 0，`site/index.html` + `site/lessons/*.html` ≥ 3 页 |
+| 导入 | 临时工作区 `init` → `import <inbox> --workspace <tmp>/c51-course`（`scanned.pdf` / `slides.pptx` / `legacy.doc` / `broken.pdf`）exit 1；`resources/raw/` 4 件；`RESOURCES.md` 4 行齐全、状态词合法、broken=待处理、已转换项有可读 md |
+| 幂等 | 去掉 `broken.pdf` 再跑：行数不增、输出含「跳过」；其余全已转换时 exit 0（本机缺 MinerU/antiword 时按 `docs/import.md` §7 为 exit 1） |
+| 离线 | `import <inbox> --workspace <tmp> --offline` exit 0，产出 `resources/md/plain.md` |
+| 模板 | `init` 后含 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 含 `> schema: 2` |
 | 素材 | `docs/index.html`、`docs/assets/{poster,lesson,status}.png` 存在 |
 
 ## 退出码约定
@@ -35,6 +39,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 命令 | 0 | 1 | 2 |
 |---|---|---|---|
 | `check` | 没有错误 | 有错误（坏样例就是 1） | 用法错误 |
+| `import` | 全部成功或跳过 | 至少一个 `待处理` / `需 OCR` | 用法错误（输入/工作区不存在、锁超时） |
 | 其他 | 成功 | 执行出错 | 用法错误 |
 
 ## 什么算证据

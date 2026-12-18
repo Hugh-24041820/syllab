@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
+import os
 import re
 import shutil
+import time
+from datetime import datetime
 from pathlib import Path
 
 import typer
@@ -10,6 +15,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
+
+from . import importers
 
 app = typer.Typer(
     help="课谱 Syllab — 把 AI 家教变成可检查、可复习的学习工程",
@@ -20,6 +27,18 @@ console = Console()
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates" / "course"
 LESSON_RE = re.compile(r"^(\d{4})-.+\.html$")
+_RESOURCES_LOCK_TIMEOUT = 5.0
+_RESOURCES_LOCK_POLL = 0.1
+_IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
+_IMPORT_SECTION = "## 导入资料"
+_IMPORT_TYPE_LABELS = {
+    "pptx": "PPTX",
+    "docx": "DOCX",
+    "doc": "DOC",
+    "md": "MD",
+    "html": "HTML",
+    "txt": "TXT",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +164,299 @@ def _glossary_terms(workspace: Path, number: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
+# import helpers
+# ---------------------------------------------------------------------------
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+    try:
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def _acquire_lock(lock_path: Path, timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(str(lock_path)) from None
+            time.sleep(_RESOURCES_LOCK_POLL)
+            continue
+        os.close(fd)
+        return
+
+
+def _release_lock(lock_path: Path) -> None:
+    with contextlib.suppress(FileNotFoundError):
+        lock_path.unlink()
+
+
+def _render_table_row(cells: list[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def _split_table_row(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def _is_separator_row(cells: list[str]) -> bool:
+    return bool(cells) and all(cell and set(cell) <= {"-", ":"} for cell in cells)
+
+
+def _ensure_schema_marker(lines: list[str]) -> list[str]:
+    if any(re.match(r"^>\s*schema:\s*2\s*$", line.strip()) for line in lines):
+        return lines
+    for index, line in enumerate(lines):
+        if line.startswith("# "):
+            rest = lines[index + 1 :]
+            while rest and not rest[0].strip():
+                rest = rest[1:]
+            return [*lines[: index + 1], "", "> schema: 2", "", *rest]
+    return ["> schema: 2", "", *lines]
+
+
+def _parse_import_rows(lines: list[str]) -> list[dict[str, str]]:
+    section_start = next(
+        (i for i, line in enumerate(lines) if line.strip() == _IMPORT_SECTION), None
+    )
+    if section_start is None:
+        return []
+    rows: list[dict[str, str]] = []
+    for line in lines[section_start + 1 :]:
+        if line.startswith("## "):
+            break
+        if not line.strip().startswith("|"):
+            continue
+        cells = _split_table_row(line)
+        if cells == _IMPORT_HEADER or _is_separator_row(cells):
+            continue
+        if len(cells) < len(_IMPORT_HEADER):
+            cells += [""] * (len(_IMPORT_HEADER) - len(cells))
+        rows.append(dict(zip(_IMPORT_HEADER, cells[: len(_IMPORT_HEADER)], strict=True)))
+    return rows
+
+
+def _render_resources(lines: list[str], rows: list[dict[str, str]]) -> str:
+    table_lines = [
+        _render_table_row(_IMPORT_HEADER),
+        _render_table_row(["---"] * len(_IMPORT_HEADER)),
+        *[_render_table_row([row.get(col, "") for col in _IMPORT_HEADER]) for row in rows],
+    ]
+    section_start = next(
+        (i for i, line in enumerate(lines) if line.strip() == _IMPORT_SECTION), None
+    )
+    if section_start is None:
+        body = list(lines)
+        while body and not body[-1].strip():
+            body.pop()
+        body += ["", _IMPORT_SECTION, "", *table_lines]
+        return "\n".join(body).rstrip("\n") + "\n"
+
+    section_end = len(lines)
+    for i in range(section_start + 1, len(lines)):
+        if lines[i].startswith("## "):
+            section_end = i
+            break
+    block_start: int | None = None
+    block_end: int | None = None
+    for i in range(section_start + 1, section_end):
+        if lines[i].strip().startswith("|"):
+            if block_start is None:
+                block_start = i
+            block_end = i + 1
+    if block_start is not None and block_end is not None:
+        new_lines = [*lines[:block_start], *table_lines, *lines[block_end:]]
+    else:
+        insert_at = section_start + 1
+        if insert_at < len(lines) and not lines[insert_at].strip():
+            insert_at += 1
+            new_lines = [*lines[:insert_at], *table_lines, "", *lines[insert_at:]]
+        else:
+            new_lines = [*lines[:insert_at], "", *table_lines, *lines[insert_at:]]
+    return "\n".join(new_lines).rstrip("\n") + "\n"
+
+
+def _is_within(path: Path, directory: Path) -> bool:
+    return path == directory or directory in path.parents
+
+
+def _collect_import_inputs(inputs: list[Path], ws: Path) -> list[Path]:
+    excluded = [
+        (ws / "resources" / "raw").resolve(),
+        (ws / "resources" / "md").resolve(),
+    ]
+    files: list[Path] = []
+    seen: set[Path] = set()
+    for raw in inputs:
+        path = raw.expanduser().resolve()
+        if path.is_dir():
+            candidates = sorted((p for p in path.rglob("*") if p.is_file()), key=lambda p: str(p))
+        else:
+            candidates = [path]
+        for candidate in candidates:
+            resolved = candidate.resolve()
+            if any(_is_within(resolved, directory) for directory in excluded):
+                continue
+            if resolved not in seen:
+                seen.add(resolved)
+                files.append(resolved)
+    return files
+
+
+def _ensure_raw(raw_dir: Path, src: Path, sha: str) -> Path:
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    candidate = raw_dir / src.name
+    if not candidate.exists():
+        shutil.copy2(src, candidate)
+        return candidate
+    if _sha256_file(candidate) == sha:
+        return candidate
+    target = raw_dir / f"{src.stem}.{sha[:8]}{src.suffix}"
+    if target.exists():
+        if _sha256_file(target) == sha:
+            return target
+        target = raw_dir / f"{src.stem}.{sha}{src.suffix}"
+        if target.exists():
+            return target
+    shutil.copy2(src, target)
+    return target
+
+
+def _md_is_valid(path: Path) -> bool:
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return False
+        data = path.read_bytes()
+    except OSError:
+        return False
+    return bool(data.strip()) and b"\x00" not in data
+
+
+def _import_type_label(kind: str, status: str, tool: str) -> str:
+    if kind == "pdf":
+        if status == importers.NEED_OCR or tool.lower().startswith("mineru"):
+            return "扫描PDF"
+        return "PDF"
+    return _IMPORT_TYPE_LABELS.get(kind, "未知")
+
+
+def _provenance_line(source_rel: str, sha: str, tool: str, converted_at: str) -> str:
+    return (
+        f'<!-- syllab:import source="{source_rel}" sha256="{sha}" '
+        f'tool="{tool}" status="{importers.CONVERTED}" converted="{converted_at}" -->'
+    )
+
+
+def _import_one(
+    src: Path,
+    raw_dir: Path,
+    md_dir: Path,
+    rows: list[dict[str, str]],
+    row_index: dict[tuple[str, str], dict[str, str]],
+) -> tuple[dict[str, object], str, str]:
+    try:
+        sha = _sha256_file(src)
+        raw_path = _ensure_raw(raw_dir, src, sha)
+        source_rel = f"resources/raw/{raw_path.name}"
+        md_name = f"{raw_path.stem}.md"
+        md_rel = f"resources/md/{md_name}"
+        md_path = md_dir / md_name
+        existing = row_index.get((source_rel, sha))
+        if (
+            existing is not None
+            and existing["状态"] == importers.CONVERTED
+            and _md_is_valid(md_path)
+        ):
+            record: dict[str, object] = {
+                "source": source_rel,
+                "type": existing["类型"],
+                "tool": existing["转换工具+版本"],
+                "status": importers.CONVERTED,
+                "md": md_rel,
+                "reason": "已处理，跳过",
+                "sha256": sha,
+            }
+            return record, f"跳过 {src.name} → {md_rel}（已处理）", "skipped"
+        try:
+            kind = importers.detect(raw_path).kind
+        except OSError:
+            kind = "unknown"
+        result = importers.convert(raw_path)
+        type_label = _import_type_label(kind, result.status, result.tool)
+        md_out: str | None = None
+        if result.status == importers.CONVERTED:
+            converted_at = datetime.now().astimezone().isoformat(timespec="seconds")
+            comment = _provenance_line(source_rel, sha, result.tool, converted_at)
+            body = result.md_text.lstrip("\n")
+            if not body.endswith("\n"):
+                body += "\n"
+            _atomic_write_text(md_path, f"{comment}\n\n{body}")
+            md_out = md_rel
+        purpose = existing.get("用途", "").strip() if existing is not None else ""
+        if not purpose:
+            purpose = "待补充"
+        new_row = {
+            "资料": raw_path.stem,
+            "类型": type_label,
+            "来源": source_rel,
+            "转换工具+版本": result.tool,
+            "状态": result.status,
+            "用途": purpose,
+            "SHA-256": sha,
+        }
+        if existing is not None:
+            existing.update(new_row)
+            row = existing
+        else:
+            rows.append(new_row)
+            row_index[(source_rel, sha)] = new_row
+            row = new_row
+        reason = result.reason
+        if result.status == importers.CONVERTED:
+            line = f"已转换 {src.name} → {md_out}"
+            if reason:
+                line += f"（{reason}）"
+        else:
+            line = f"{result.status} {src.name} → {reason or '转换失败'}"
+        record = {
+            "source": source_rel,
+            "type": row["类型"],
+            "tool": row["转换工具+版本"],
+            "status": row["状态"],
+            "md": md_out,
+            "reason": reason,
+            "sha256": sha,
+        }
+        return record, line, result.status
+    except OSError as exc:
+        reason = f"处理失败：{exc}"
+        record = {
+            "source": str(src),
+            "type": "未知",
+            "tool": "—",
+            "status": importers.PENDING,
+            "md": None,
+            "reason": reason,
+            "sha256": "",
+        }
+        return record, f"待处理 {src.name} → {reason}", importers.PENDING
+
+
+# ---------------------------------------------------------------------------
 # commands
 # ---------------------------------------------------------------------------
 
@@ -175,6 +487,74 @@ def init(
             border_style="cyan",
         )
     )
+
+
+@app.command("import")
+def import_cmd(
+    inputs: list[Path] = typer.Argument(..., help="文件或目录，可多个"),
+    workspace: Path = typer.Option(Path("."), "--workspace", help="课程工作区"),
+    offline: bool = typer.Option(False, "--offline", help="不调用模型与网络（P0 默认即离线）"),
+    json_output: bool = typer.Option(False, "--json", help="输出 JSON 数组"),
+) -> None:
+    """把资料原件与转换产物导入工作区并登记到 RESOURCES.md。"""
+    del offline  # P0 不接 LLM，默认即离线
+    for raw in inputs:
+        if not raw.expanduser().exists():
+            typer.echo(f"输入不存在：{raw}")
+            raise typer.Exit(2)
+    ws = _resolve_workspace(workspace)
+    files = _collect_import_inputs(inputs, ws)
+    raw_dir = ws / "resources" / "raw"
+    md_dir = ws / "resources" / "md"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    md_dir.mkdir(parents=True, exist_ok=True)
+    resources_path = ws / "RESOURCES.md"
+    lock_path = ws / "RESOURCES.md.lock"
+    try:
+        _acquire_lock(lock_path, _RESOURCES_LOCK_TIMEOUT)
+    except TimeoutError:
+        typer.echo(
+            f"无法获取锁文件 {lock_path.name}（等待超过 {_RESOURCES_LOCK_TIMEOUT:g} 秒），请稍后重试"
+        )
+        raise typer.Exit(2) from None
+    try:
+        original = (
+            _read(resources_path) if resources_path.is_file() else f"# 资料清单 · {ws.name}\n"
+        )
+        lines = _ensure_schema_marker(original.splitlines())
+        rows = _parse_import_rows(lines)
+        row_index = {(row["来源"], row["SHA-256"]): row for row in rows}
+        records: list[dict[str, object]] = []
+        output_lines: list[str] = []
+        converted = pending = need_ocr = skipped = 0
+        for src in files:
+            record, line, outcome = _import_one(src, raw_dir, md_dir, rows, row_index)
+            records.append(record)
+            output_lines.append(line)
+            if outcome == "skipped":
+                skipped += 1
+            elif outcome == importers.CONVERTED:
+                converted += 1
+            elif outcome == importers.NEED_OCR:
+                need_ocr += 1
+            else:
+                pending += 1
+        new_text = _render_resources(lines, rows)
+        if new_text != original:
+            _atomic_write_text(resources_path, new_text)
+    finally:
+        _release_lock(lock_path)
+    if json_output:
+        typer.echo(json.dumps(records, ensure_ascii=False, indent=2))
+    else:
+        for line in output_lines:
+            typer.echo(line)
+        typer.echo(
+            f"共 {len(files)} 个：{converted} 已转换，{pending} 待处理，"
+            f"{need_ocr} 需 OCR（跳过 {skipped} 个已处理）"
+        )
+    if pending or need_ocr:
+        raise typer.Exit(1)
 
 
 @app.command()

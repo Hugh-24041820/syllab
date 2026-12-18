@@ -15,23 +15,24 @@ uv run python scripts/verify.py
 只改某一处时，直接跑对应命令（都要 `uv run`，不要用全局 `python`）：
 
 ```bash
-uv run syllab --help                        # 8 个命令都在
+uv run syllab --help                        # 9 个命令都在
 uv run syllab check examples/c51-course     # 好样例：exit 0，0 错误 0 提醒
 uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个错误
 uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
 uv run syllab status examples/c51-course    # exit 0，一屏学习台
 uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
-uv run pytest -q                            # 23 个测试全绿
+uv run pytest -q                            # 64 passed、1 skipped（无 antiword 时）
 uv run ruff check . && uv run ruff format --check .
 ```
 
-会写文件的命令（`init` / `review` / `export`）不要在 `examples/` 上验证——`examples/c51-course/site/` 与 `export` 产物会进 git。用临时目录：
+会写文件的命令（`init` / `review` / `export` / `import`）不要在 `examples/` 上验证——`examples/c51-course/site/`、`resources/` 与 `RESOURCES.md` 改动会进 git。用临时目录：
 
 ```bash
 uv run syllab init c51 --path <tmpdir>          # 生成 <tmpdir>/c51-course
 uv run syllab check <tmpdir>/c51-course         # 模板故意留错：exit 1，4 个错误
 uv run syllab review <tmpdir>/c51-course        # 写出 review.md
 uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/lessons/*.html
+uv run syllab import <inbox> --workspace <tmpdir>/c51-course  # 写 resources/raw、resources/md、RESOURCES.md
 ```
 
 ## Proof bar（什么才算证据）
@@ -42,6 +43,7 @@ uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/
 - 改了 `lesson`：跑前后 `examples/c51-course` 文件列表必须不变（它不写文件）。
 - 改了演示站（`docs/index.html`）：用 `just serve` 起本地服务，在浏览器里看真实渲染，并截图存到 `verify-report/screenshots/`（不入库）。
 - 改了课节模板或样式：检查公式没用 `$...$`、`notes-panel.*` 已引入、有 `.quiz` 块、没有前向引用——`check` 已覆盖这五条。
+- 改了 `import`：`just verify` 的 4 条 S1 断言（坏文件不中断 / 幂等重跑 / `--offline` / init 模板）必须过；坏文件要标「待处理」且不中断整批。
 
 ## 常见骗人处（Gotchas）
 
@@ -52,6 +54,7 @@ uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/
 - `notes` 读 `.notes/*.jsonl`，页面笔记面板存在浏览器 localStorage，两者不互通；空笔记是正常输出不是 bug。
 - `export` 写 `<工作区>/site/`，不是仓库的 `docs/`；仓库的 `docs/` 是手维护的落地页。
 - 生成物（`docs/assets/*.png`、`docs/assets/video/*`）不要手改；改 HTML 源再重渲染。
+- `import` 退出码 1 不是崩溃：有 `待处理` / `需 OCR` 就是 1。本机无 MinerU → 扫描 PDF 标「需 OCR」；无 antiword → 旧 `.doc` 标「待处理」，所以去掉坏文件重跑仍可能是 1，按 `docs/import.md` §7 属正常。
 
 ## 功能地图
 
