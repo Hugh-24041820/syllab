@@ -1,6 +1,6 @@
 ---
 name: verify-syllab
-description: "Run and verify the 课谱 Syllab CLI: drive the 8 commands, check exit codes and outputs, and leave evidence in verify-report/. Use before claiming a change works."
+description: "改完课谱后先用：跑 just verify，把证据写进 verify-report/。"
 ---
 
 # 验证课谱（verify-syllab）

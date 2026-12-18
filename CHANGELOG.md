@@ -8,6 +8,8 @@
 
 - 验证技能 `.agents/skills/verify-syllab/`（SKILL.md + `references/feature-map.md`）、`scripts/verify.py`、`just verify` 与 `docs/verify.md`：14 条断言，一条命令产出 `verify-report/`（不入库）。
 - TRAE 项目规则 `.trae/rules/project_rules.md` 改为产品开发规则（uv run、测试驱动、验证口径）。
+- 项目最终目标 `docs/项目目标.md`（reframe 输出：12 术语、3 邻域、约束、P0–P4、S1–S4 验收）+ `docs/决策记录.md` ADR-011；README Roadmap 改为指向该文件。
+- 项目规则补 3 行（多文件改动先列 3–5 步计划；改坏先写能变红的复现命令；对外文案/评审结论引 `verify-report` 或文件行）；`verify-syllab` description 精简为 29 字。
 
 ## [0.2.0] - 2026-12-06
 
