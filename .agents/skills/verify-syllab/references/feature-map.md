@@ -5,10 +5,10 @@
 
 ## init
 
-- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md（`> schema: 2` + `## 导入资料` 7 列表头）、lessons/、records/、reference/、assets/、resources/raw/、resources/md/（带 `.gitkeep`）。P1-3 起不再预建 `notes/`：首次保存笔记由服务创建 `.notes/`。
+- **有什么**：在当前目录或 `--path` 下建 `<名字>-course` 工作区：MISSION.md、syllabus.md、RESOURCES.md（`> schema: 2` + `## 导入资料` 7 列表头）、lessons/、records/、reference/、assets/、resources/raw/、resources/md/（带 `.gitkeep`），以及给 MCP 宿主用的根文件 `.mcp.json`（`{"mcpServers":{"syllab":{"command":"syllab","args":["mcp","."]}}}`）。P1-3 起不再预建 `notes/`：首次保存笔记由服务创建 `.notes/`。
 - **用户怎么到达**：`syllab init c51`（在空目录里）。
-- **怎么驱动验证**：`uv run syllab init c51 --path <tmp>`，看 exit 0 与生成文件列表；接着 `check` 应得 4 个错误。
-- **哪里常骗人**：目录名固定 `<名字>-course`；`--path` 的父目录不存在会报错；模板里的 0002 是故意留错，别修；模板已无 `notes/`，旧工作区若已有 `notes/` 仍优先使用它（`docs/notes.md` §2.1）。
+- **怎么驱动验证**：`uv run syllab init c51 --path <tmp>`，看 exit 0 与生成文件列表；接着 `check` 应得 4 个错误；`.mcp.json` 应是合法 JSON 且 `mcpServers.syllab.args == ["mcp", "."]`（`just verify` 已含此断言，`tests/test_init_mcp.py` 也钉住）。
+- **哪里常骗人**：目录名固定 `<名字>-course`；`--path` 的父目录不存在会报错；模板里的 0002 是故意留错，别修；模板已无 `notes/`，旧工作区若已有 `notes/` 仍优先使用它（`docs/notes.md` §2.1）；`.mcp.json` 受 `rglob` 文本替换但内容里没有 `{{COURSE}}`，不受影响；它是受管根文件，`syllab import` 会跳过它。
 
 ## import
 
@@ -83,9 +83,9 @@
 ## mcp
 
 - **有什么**：stdio MCP 服务（P3-1，规格 `docs/mcp.md`），纯标准库 JSON-RPC 2.0 子集，入口 `syllab mcp [工作区]`（工作区：位置参数 > `SYLLAB_WORKSPACE` > 当前目录；无效 → stderr 中文 + exit 2）。启动向 stderr 打一行 `课谱 MCP 服务（stdio）· 工作区：<绝对路径> · 协议：2024-11-05`，stdout 只走 JSON-RPC；stdin 逐行读 UTF-8（首行容忍 BOM）、空行跳过，每条响应一行 + flush，EOF / Ctrl+C 退出 0。协议：`initialize`（支持版本 `2024-11-05` / `2025-03-26` / `2025-06-18`，否则回退 `2024-11-05`；`capabilities.tools.listChanged=false`、`capabilities.resources.subscribe=false/listChanged=false`；`serverInfo.name=syllab` + 包版本）、通知不回复、`ping` → `{}`、`tools/list`、`tools/call`、`resources/list`、`resources/read`。工具 4 个：`syllab_check` / `syllab_status` / `syllab_lesson`（必填 `lesson` 4 位课号）/ `syllab_handoff`（走 `--stdout` 不写盘），结果文本 == 等价 CLI 输出，`isError` 跟 CLI 退出码；缺参 / 多余字段 / 坏课号 / 找不到课号 → `isError:true` 中文说明。资源 4 个固定文件（`AGENTS.md` / `MISSION.md` / `syllabus.md` / `handoff.md`，存在才列）：uri `syllab://workspace/<相对路径>`，只读全文。错误码：坏 JSON `-32700`（id null）、非对象/缺 method `-32600`、未知方法 `-32601`、未知工具/未知资源 `-32602`。
-- **用户怎么到达**：`uv run syllab mcp <工作区>`，宿主配置里 `command: uv`、`args: ["run","--directory","<课谱仓库>","syllab","mcp","<课程工作区>"]`；手动试可用管道喂 JSON 行。
-- **怎么驱动验证**：子进程 `syllab mcp examples/c51-course`，stdin 喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行 → stdout 三行合法 JSON-RPC（`serverInfo.name=="syllab"`、4 个工具、handoff 文本含 `# 交接包`）、exit 0，`just verify` 已含此断言；`tests/test_mcp_server.py`（49 例）覆盖协议错误码、4 个工具成功与 `isError`、与 CLI 输出逐字一致、resources 列表/读取、`serve` 的 `StringIO` 冒烟、CLI 工作区优先级与无效工作区 exit 2。
-- **哪里常骗人**：它是长驻 stdio 进程，验证必须给 stdin 喂 JSON 行并关输入（EOF）才会退出 0；启动行在 stderr 不在 stdout；`syllab_handoff` 工具只走 `--stdout` 不写 `handoff.md`，可对 `examples/c51-course` 跑；`resources/list` 只列存在的文件；参数错是 `isError:true` 文本而非 RPC error，未知工具/资源才是 `-32602`；`isError` 跟等价 CLI 退出码（坏工作区 `syllab_check` 是 `true` 不是崩溃）。
+- **用户怎么到达**：`uv run syllab mcp <工作区>`，宿主配置里 `command: uv`、`args: ["run","--directory","<课谱仓库>","syllab","mcp","<课程工作区>"]`；`init` 生成的工作区根带 `.mcp.json`（`command: syllab`、`args: ["mcp","."]`）；接入与排障见 `docs/mcp-connect.md`；手动试可用管道喂 JSON 行。
+- **怎么驱动验证**：子进程 `syllab mcp examples/c51-course`，stdin 喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行 → stdout 三行合法 JSON-RPC（`serverInfo.name=="syllab"`、4 个工具、handoff 文本含 `# 交接包`）、exit 0，`just verify` 已含此断言；`init` 出的 `.mcp.json` 由另一条断言钉住；`tests/test_mcp_server.py`（49 例）覆盖协议错误码、4 个工具成功与 `isError`、与 CLI 输出逐字一致、resources 列表/读取、`serve` 的 `StringIO` 冒烟、CLI 工作区优先级与无效工作区 exit 2。
+- **哪里常骗人**：它是长驻 stdio 进程，验证必须给 stdin 喂 JSON 行并关输入（EOF）才会退出 0；启动行在 stderr 不在 stdout；`syllab_handoff` 工具只走 `--stdout` 不写 `handoff.md`，可对 `examples/c51-course` 跑；`resources/list` 只列存在的文件；参数错是 `isError:true` 文本而非 RPC error，未知工具/资源才是 `-32602`；`isError` 跟等价 CLI 退出码（坏工作区 `syllab_check` 是 `true` 不是崩溃）；`.mcp.json` 里 `.` 只在宿主从工作区根启动时生效，否则换绝对路径或 `SYLLAB_WORKSPACE`。
 
 ## export
 
@@ -103,7 +103,7 @@
 
 ## 课节模板（src/syllab/templates/course/）
 
-- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary；`notes-panel.js` 保存时 `POST /api/notes`，失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」，队列非空可「导出 JSONL」；抽屉 `<textarea maxlength="2000">` 与笔记正文上限对齐。模板不再预建 `notes/`。
+- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary、`.mcp.json`（MCP 宿主配置片段）；`notes-panel.js` 保存时 `POST /api/notes`，失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」，队列非空可「导出 JSONL」；抽屉 `<textarea maxlength="2000">` 与笔记正文上限对齐。模板不再预建 `notes/`。
 - **用户怎么到达**：`syllab init`，或直接看 `examples/c51-course`（真实样例）。
 - **怎么驱动验证**：`init` 到临时目录 → `check` 应得 4 个错误；`export` 后打开 `site/` 看渲染。
 - **哪里常骗人**：模板与 `examples/c51-course` 是两套样式（模板用 `quiz.js`，示例用 `lesson.js`），改一个不会自动同步另一个。

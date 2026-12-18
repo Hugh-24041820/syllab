@@ -11,7 +11,7 @@ uv run pytest -q                 # 只跑测试
 uv run syllab check examples/c51-course   # 只查好样例
 ```
 
-## 判断标准（25 条断言）
+## 判断标准（26 条断言）
 
 | 类别 | 断言 |
 |---|---|
@@ -27,6 +27,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 交接包 | `handoff --stdout examples/c51-course` exit 0，输出 7 个节标题、四问速答 4 行非空、含 0001 与 0002，且不写文件 |
 | 直连 | 清掉 `SYLLAB_API_*` 后 `chat examples/c51-course` exit 2，输出含「未配置」与缺的变量名，不进入 REPL |
 | 新建 | `init c51 --path <tmp>` exit 0，生成 MISSION.md / syllabus.md / lessons/ |
+| 接入 | 新建工作区里有 `.mcp.json`，JSON 的 `mcpServers.syllab.args == ["mcp", "."]` |
 | 模板 | 新建工作区 `check` exit 1，4 个错误 |
 | 复习 | `review <tmp>` exit 0，写出 review.md |
 | 导出 | `export <tmp>` exit 0，`site/index.html` + `site/lessons/*.html` ≥ 3 页 |

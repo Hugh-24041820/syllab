@@ -72,7 +72,15 @@ _MANAGED_IMPORT_DIRS = frozenset(
     }
 )
 _MANAGED_ROOT_FILES = frozenset(
-    {"MISSION.md", "syllabus.md", "RESOURCES.md", "review.md", "AGENTS.md", "handoff.md"}
+    {
+        "MISSION.md",
+        "syllabus.md",
+        "RESOURCES.md",
+        "review.md",
+        "AGENTS.md",
+        "handoff.md",
+        ".mcp.json",
+    }
 )
 _PROVENANCE_SOURCE_RE = re.compile(r'^<!--\s*syllab:import\s+source="([^"]+)"')
 
@@ -619,7 +627,9 @@ def init(
             f"下一步：\n"
             f"  1. 编辑 MISSION.md，写清为什么学\n"
             f"  2. 编辑 syllabus.md，排课节\n"
-            f"  3. 运行 [cyan]syllab check {target.name}[/cyan]",
+            f"  3. 运行 [cyan]syllab check {target.name}[/cyan]\n"
+            f"  4. （可选）把工作区的 .mcp.json 片段加进支持 MCP 的宿主"
+            f"（见 README「MCP 接入」），或在终端跑 syllab mcp .",
             title="课谱 · init",
             border_style="cyan",
         )

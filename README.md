@@ -23,7 +23,7 @@ uv run syllab init c51                    # 在当前目录生成 ./c51-course
 uv run syllab check examples/c51-course   # 检查仓库里的真实 C51 样例
 ```
 
-`init` 接受 `--path` 指定父目录；工作区目录名固定为 `<名字>-course`。
+`init` 接受 `--path` 指定父目录；工作区目录名固定为 `<名字>-course`。生成的工作区根带一份 `.mcp.json`（`{"mcpServers":{"syllab":{"command":"syllab","args":["mcp","."]}}}`），给读项目级配置的 MCP 宿主直接用。
 
 ## 命令
 
@@ -109,7 +109,9 @@ REPL 命令：`/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同�
 }
 ```
 
-`tests/test_mcp_server.py` 覆盖协议错误码、4 个工具的成功与 `isError` 路径、与 CLI 输出一致、resources 列表与读取、`serve` 的 `StringIO` 冒烟。
+`syllab init` 生成的工作区根已带 `.mcp.json`（`command: syllab`、`args: ["mcp","."]`；宿主从工作区根启动时 `.` 生效），Claude Code 这类读项目级配置的宿主可以直接用；工作区不在 cwd 时把 `.` 换成绝对路径，或用 `SYLLAB_WORKSPACE`。各宿主怎么放、启动行为什么只进 stderr、`exit 2` 与「宿主里 0 个工具」怎么排、S4 怎么对照验收，见 [`docs/mcp-connect.md`](docs/mcp-connect.md)。
+
+`tests/test_mcp_server.py` 覆盖协议错误码、4 个工具的成功与 `isError` 路径、与 CLI 输出一致、resources 列表与读取、`serve` 的 `StringIO` 冒烟；`tests/test_init_mcp.py` 钉住 `init` 产出的 `.mcp.json` 内容与 `import` 跳过它。
 
 ## check 的五条规则
 
@@ -180,7 +182,7 @@ $ uv run syllab check examples/c51-course
 - 15 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除；`mcp` 用 stdio 把 4 个只读工具与 4 个只读资源接给 MCP 宿主。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 289 例（本机没有 PATH 上的 antiword 时 288 passed、1 例跳过），覆盖率 85%；`just verify` 25/25 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2、chat 未配置与 mcp stdio 断言）。
+- 测试：`uv run pytest -q` 292 例（本机没有 PATH 上的 antiword 时 291 passed、1 例跳过），覆盖率 85%；`just verify` 26/26 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2、chat 未配置、mcp stdio 与 init 的 `.mcp.json` 断言）。
 
 ## 限制
 

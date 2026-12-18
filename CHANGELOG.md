@@ -6,6 +6,10 @@
 
 ### Added
 
+- MCP 宿主接入（P3-2）：`init` 模板新增 `src/syllab/templates/course/.mcp.json`（`{"mcpServers":{"syllab":{"command":"syllab","args":["mcp","."]}}}`，纯 JSON、2 空格缩进，宿主从工作区根启动时 `.` 生效），`syllab init` 出的工作区根直接带这份片段；`init` 面板「下一步」加第 4 条（把 `.mcp.json` 片段加进支持 MCP 的宿主，或终端跑 `syllab mcp .`）；`.mcp.json` 加入 `_MANAGED_ROOT_FILES`，`syllab import` 跳过它。
+- `docs/mcp-connect.md`：MCP 接入指南（前置安装 / 通用 `mcpServers` 片段与 `SYLLAB_WORKSPACE` 兜底 / Claude Code 与 TRAE 与其它 stdio 宿主怎么放 / 排障：stderr 启动行、stdout 只能有 JSON-RPC 的手跑管道、exit 2 与「0 个工具」/ 安全与只读边界 / S4 宿主结果与终端 CLI 对照验收）。
+- `tests/test_init_mcp.py`（3 例）：`init` 后有 `.mcp.json` 且 `json.loads` 的 `mcpServers.syllab.command == "syllab"`、`args == ["mcp", "."]`、无 `{{COURSE}}` 残留；`.mcp.json` 在 `cli._MANAGED_ROOT_FILES` 里；`syllab import <工作区>/.mcp.json` 被当受管根文件跳过（exit 2「没有可导入的文件」、不写 `resources/raw/`、`RESOURCES.md` 不变）。
+- `scripts/verify.py`：新增「init 生成 .mcp.json」断言（临时目录 `init` 后断言文件存在且 JSON 的 `mcpServers.syllab.args == ["mcp", "."]`）；断言 25 → 26 条，`COMMANDS` 不变（仍 15 命令）。
 - `syllab mcp [工作区]`（P3-1，规格 `docs/mcp.md`）：stdio MCP 服务（纯标准库 JSON-RPC 2.0 子集）。工作区按「位置参数 > `SYLLAB_WORKSPACE` > 当前目录」解析，无效时中文报错到 stderr 并退出 2；启动向 stderr 打一行 `课谱 MCP 服务（stdio）· 工作区：<绝对路径> · 协议：2024-11-05`，stdout 只走 JSON-RPC；stdin 逐行读 UTF-8（首行容忍 BOM）、空行跳过，每条响应一行（`ensure_ascii=False`、紧凑分隔符）+ flush；EOF / Ctrl+C 退出 0。协议子集：`initialize`（`protocolVersion` 在 `2024-11-05` / `2025-03-26` / `2025-06-18` 中回显、否则回退 `2024-11-05`；capabilities `tools.listChanged=false` + `resources.subscribe=false/listChanged=false`；`serverInfo` name=`syllab` + 包版本）、通知不回复、`ping` → `{}`、`tools/list`（4 个工具，`inputSchema` 带 `type`/`properties`/`additionalProperties:false`）、`tools/call`（`syllab_check` / `syllab_status` / `syllab_lesson` / `syllab_handoff`，结果文本 == 等价 CLI 输出，`isError` 跟 CLI 退出码，`syllab_handoff` 走 `--stdout` 不写盘，缺参 / 多余字段 / 坏课号 / 找不到课号 → `isError:true` 中文说明）、`resources/list` 与 `resources/read`（`AGENTS.md` / `MISSION.md` / `syllabus.md` / `handoff.md`，存在才列，uri `syllab://workspace/<相对路径>`，只读全文）；错误码 `-32700` / `-32600` / `-32601` / `-32602`（`未知工具：<name>` / `未知资源：<uri>`）；handler 异常捕获为 `isError:true`，服务不退出；不写任何工作区文件。
 - `src/syllab/mcp_server.py`：`handle_message(ws, message)`（核心分发）+ `serve(ws, stdin, stdout)`（循环读行写行）+ `handle_line`（坏 JSON → `-32700`）；`_run_cli_command` 复用 `typer.testing.CliRunner` 跑现有命令捕获 `(exit_code, stdout+stderr)`，不复制业务逻辑、不新增依赖。
 - `tests/test_mcp_server.py`（49 例）：`initialize` 回显 3 个支持版本与回退、capabilities 与 `serverInfo.name == "syllab"`、通知不回复、`ping`、`-32601` / `-32700`（id null）/ `-32600`（非对象、缺 method）/ `-32602`（未知工具、未知资源）、`tools/list` 4 个工具与 schema、4 个 `tools/call` 成功（结果与 CLI 输出逐字一致）与 `isError` 路径（坏工作区、缺参、多余字段、坏课号、找不到课号、参数非对象、内部异常）、`resources/list` 只列存在文件、`resources/read` 全文与未知/缺文件 uri、`serve` 的 `StringIO` 冒烟（合法 JSON-RPC 行、EOF 返回 0、BOM、空行、通知与坏 JSON）以及 CLI 入口的工作区优先级、无效工作区 exit 2、启动行只进 stderr、stdout 只有 JSON-RPC。
@@ -41,6 +45,7 @@
 
 ### Changed
 
+- README / 验证手册 / 验证技能 / 功能地图同步断言数 25 → 26、测试数 289 → 292；README「MCP 接入（stdio）」小节补 `init` 生成的 `.mcp.json` 与 `docs/mcp-connect.md` 链接，「快速开始」的 `init` 说明补工作区根带 `.mcp.json`。
 - README / 落地页 / 验证手册 / 验证技能 / 功能地图 / 项目规则同步命令数 14 → 15、断言数 24 → 25、测试数 240 → 289；README 新增「MCP 接入（stdio）」小节（4 工具表 + 4 资源 + 宿主 `mcpServers` 配置片段）与限制段「MCP 只做 stdio」；`docs/index.html` 把 `mcp` 从「还没做」移到已验证。
 - README / 落地页 / 验证手册 / 验证技能 / 功能地图同步命令数 13 → 14、断言数 23 → 24、测试数 205 → 232；README 新增「直连模式（可选）」小节与环境变量表，限制段「不接 LLM API」改写为「默认 + 可选 `chat`」；`docs/index.html` 把直连模式与换模型防呆从「还没做」移到已验证。
 - README / 落地页 / 验证技能 / 功能地图同步命令数 12 → 13、断言数 22 → 23、测试数 185 → 205；`docs/index.html` 把 `handoff` 从「还没做」移到「已验证」（可选直连模式与换模型防呆、`mcp` 仍未做）。

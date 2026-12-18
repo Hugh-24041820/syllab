@@ -27,7 +27,7 @@ uv run syllab mcp examples/c51-course < /dev/null  # EOF 退出 0；启动行在
 uv run syllab doctor examples/c51-course    # 体检：exit 0，8 项 ok/warn
 uv run syllab setup --list                  # 三组工具：已装 / 缺
 uv run syllab setup --dry-run --group core  # 只打印安装计划，不执行
-uv run pytest -q                            # 289 例：本机 PATH 无 antiword 时 288 passed、1 例跳过；覆盖率 85%
+uv run pytest -q                            # 292 例：本机 PATH 无 antiword 时 291 passed、1 例跳过；覆盖率 85%
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -48,7 +48,7 @@ uv run syllab handoff <tmpdir>/c51-course   # 写 handoff.md；加 --stdout 只�
 
 - 贴真实命令输出与退出码，不手抄、不改数字，不写「应该通过」。`scripts/verify.py` 的 `report.json` 就是证据。
 - 改了 `check` 规则：好样例必须仍 0 错、坏样例错误数与涉及的规则（R1/R2/R3/R4/R5）必须与断言一致。
-- 改了 `init` 模板：`init` 出的工作区 `check` 必须仍是 4 个错误（0002 待修示例是故意的，别顺手修掉）。
+- 改了 `init` 模板：`init` 出的工作区 `check` 必须仍是 4 个错误（0002 待修示例是故意的，别顺手修掉）；工作区根的 `.mcp.json` 必须存在且 `mcpServers.syllab.args == ["mcp", "."]`（`just verify` 已含这条断言），`syllab import <工作区>/.mcp.json` 应被当受管根文件跳过（exit 2「没有可导入的文件」）。
 - 改了 `lesson`：跑前后 `examples/c51-course` 文件列表必须不变（它不写文件）。
 - 改了演示站（`docs/index.html`）：用 `just serve` 起本地服务，在浏览器里看真实渲染，并截图存到 `verify-report/screenshots/`（不入库）。
 - 改了课节模板或样式：检查公式没用 `$...$`、`notes-panel.*` 已引入、有 `.quiz` 块、没有前向引用——`check` 已覆盖这五条。
@@ -57,7 +57,7 @@ uv run syllab handoff <tmpdir>/c51-course   # 写 handoff.md；加 --stdout 只�
 - 改了 `doctor` / `setup`：`doctor examples/c51-course` 必须 0 缺失、exit 0（可选工具缺只 `warn`）；`setup --list` 必须列出三组；`setup --dry-run --group core` 必须含 `pip` 且不执行；已装齐时真实 `setup --group core --yes` 只能打印「已就绪」，不许动环境。
 - 改了 `handoff`：`handoff --stdout examples/c51-course` 必须 exit 0，7 个节标题齐全、四问速答 4 行非空、含 `0001` 与 `0002`，且 `examples/c51-course` 不多出 `handoff.md`；`just verify` 已含这条 S2 断言，`tests/test_handoff.py` 覆盖状态判定、截断、排序与占位。
 - 改了 `chat` / `model_guard`：不配 `SYLLAB_API_*` 时 `chat examples/c51-course` 必须 exit 2 且输出含「未配置」，其余 14 个命令不受影响；`tests/test_chat.py`（20 例）全程不联网（monkeypatch `_chat_post` 与假 `urlopen`），覆盖三行启动、`/help` / `/handoff` / `/model` 告警与解除、有输入后不再解除、请求体（system = handoff + 固定结尾）、失败中文提示且不入历史、`/exit` / EOF exit 0、key 打码；`tests/test_model_guard.py`（7 例）钉住 `none` / `warning` / `cleared` 与四字段状态。
-- 改了 `mcp` / `mcp_server`：子进程喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行，stdout 必须逐行是 JSON-RPC（`serverInfo.name == "syllab"`、4 个工具、handoff 文本含 `# 交接包`、exit 0，`just verify` 已含）；`tests/test_mcp_server.py`（49 例）覆盖 `initialize` 版本回显/回退、通知不回复、`ping`、`-32700` / `-32600` / `-32601` / `-32602`、4 个 tools 成功与 `isError`（结果文本与 CLI 输出逐字一致、`syllab_handoff` 不写 `handoff.md`）、`resources/list` 只列存在文件、`resources/read` 全文与未知 uri、`serve` 的 `StringIO` 冒烟、CLI 工作区优先级与无效工作区 exit 2 且 stdout 无杂文本。
+- 改了 `mcp` / `mcp_server`：子进程喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行，stdout 必须逐行是 JSON-RPC（`serverInfo.name == "syllab"`、4 个工具、handoff 文本含 `# 交接包`、exit 0，`just verify` 已含）；宿主怎么接见 `docs/mcp-connect.md`（`init` 生成的 `.mcp.json` 就是模板）；`tests/test_mcp_server.py`（49 例）覆盖 `initialize` 版本回显/回退、通知不回复、`ping`、`-32700` / `-32600` / `-32601` / `-32602`、4 个 tools 成功与 `isError`（结果文本与 CLI 输出逐字一致、`syllab_handoff` 不写 `handoff.md`）、`resources/list` 只列存在文件、`resources/read` 全文与未知 uri、`serve` 的 `StringIO` 冒烟、CLI 工作区优先级与无效工作区 exit 2 且 stdout 无杂文本。
 
 ## 常见骗人处（Gotchas）
 

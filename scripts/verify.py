@@ -282,6 +282,32 @@ def main() -> int:
             )
         )
 
+        mcp_json = workspace / ".mcp.json"
+        mcp_problem = ""
+        server: object = None
+        try:
+            payload = json.loads(mcp_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            mcp_problem = f"读不到合法 JSON：{exc}"
+            payload = None
+        if isinstance(payload, dict):
+            servers = payload.get("mcpServers")
+            server = servers.get("syllab") if isinstance(servers, dict) else None
+        if server is None and not mcp_problem:
+            mcp_problem = "缺 mcpServers.syllab"
+        elif isinstance(server, dict) and server.get("args") != ["mcp", "."]:
+            mcp_problem = f"args = {server.get('args')!r}"
+        steps.append(
+            Step(
+                "init 生成 .mcp.json",
+                "init 后检查 <tmp>/c51-course/.mcp.json",
+                proc.returncode,
+                not mcp_problem,
+                '文件存在，JSON 的 mcpServers.syllab.args == ["mcp", "."]',
+                mcp_problem or "ok",
+            )
+        )
+
         proc = run([python, "-m", "syllab", "check", str(workspace)])
         out = proc.stdout + proc.stderr
         steps.append(
