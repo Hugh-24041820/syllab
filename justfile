@@ -1,7 +1,7 @@
 set shell := ["bash", "-lc"]
 
 setup:
-    uv sync --python 3.11 --extra dev
+    uv sync --python 3.11 --extra dev --extra import
     uv run pre-commit install --hook-type pre-commit
     uv run pre-commit install --hook-type pre-push
 

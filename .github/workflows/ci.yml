@@ -15,7 +15,10 @@ jobs:
           python-version: "3.11"
 
       - name: Install
-        run: uv sync --extra dev
+        run: uv sync --extra dev --extra import
+
+      - name: Install antiword
+        run: sudo apt-get update && sudo apt-get install -y antiword
 
       - name: Lint
         run: uv run ruff check .

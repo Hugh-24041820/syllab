@@ -23,6 +23,11 @@ dev = [
   "pre-commit>=3.7",
   "mypy>=1.10",
 ]
+import = [
+  "pymupdf>=1.24",
+  "python-pptx>=1.0",
+  "python-docx>=1.1",
+]
 
 [project.urls]
 Homepage = "https://hugh-24041820.github.io/syllab/"
