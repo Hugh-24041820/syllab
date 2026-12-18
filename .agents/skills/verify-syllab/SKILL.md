@@ -1,0 +1,58 @@
+---
+name: verify-syllab
+description: "Run and verify the 课谱 Syllab CLI: drive the 8 commands, check exit codes and outputs, and leave evidence in verify-report/. Use before claiming a change works."
+---
+
+# 验证课谱（verify-syllab）
+
+课谱是纯本地 CLI + 静态 HTML 的产品，没有后端、没有登录。验证 = 真的把命令跑一遍，留退出码和输出。
+
+```bash
+just verify                      # 等价于下面这行，跑完写 verify-report/report.md 与 report.json
+uv run python scripts/verify.py
+```
+
+只改某一处时，直接跑对应命令（都要 `uv run`，不要用全局 `python`）：
+
+```bash
+uv run syllab --help                        # 8 个命令都在
+uv run syllab check examples/c51-course     # 好样例：exit 0，0 错误 0 提醒
+uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个错误
+uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
+uv run syllab status examples/c51-course    # exit 0，一屏学习台
+uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
+uv run pytest -q                            # 23 个测试全绿
+uv run ruff check . && uv run ruff format --check .
+```
+
+会写文件的命令（`init` / `review` / `export`）不要在 `examples/` 上验证——`examples/c51-course/site/` 与 `export` 产物会进 git。用临时目录：
+
+```bash
+uv run syllab init c51 --path <tmpdir>          # 生成 <tmpdir>/c51-course
+uv run syllab check <tmpdir>/c51-course         # 模板故意留错：exit 1，4 个错误
+uv run syllab review <tmpdir>/c51-course        # 写出 review.md
+uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/lessons/*.html
+```
+
+## Proof bar（什么才算证据）
+
+- 贴真实命令输出与退出码，不手抄、不改数字，不写「应该通过」。`scripts/verify.py` 的 `report.json` 就是证据。
+- 改了 `check` 规则：好样例必须仍 0 错、坏样例错误数与涉及的规则（R1/R2/R3/R4/R5）必须与断言一致。
+- 改了 `init` 模板：`init` 出的工作区 `check` 必须仍是 4 个错误（0002 待修示例是故意的，别顺手修掉）。
+- 改了 `lesson`：跑前后 `examples/c51-course` 文件列表必须不变（它不写文件）。
+- 改了演示站（`docs/index.html`）：用 `just serve` 起本地服务，在浏览器里看真实渲染，并截图存到 `verify-report/screenshots/`（不入库）。
+- 改了课节模板或样式：检查公式没用 `$...$`、`notes-panel.*` 已引入、有 `.quiz` 块、没有前向引用——`check` 已覆盖这五条。
+
+## 常见骗人处（Gotchas）
+
+- `uv run syllab` 与 `python -m syllab` 走同一入口；直接用全局 `python3` 会找不到 `syllab`。
+- Windows 下终端编码是 GBK，断言输出里的中文要用 `PYTHONIOENCODING=utf-8`（`verify.py` 已设）。
+- `check` 的退出码：0 通过、1 有错误（坏样例是 1，不是失败）、2 用法错误（非法参数 / 非法课号）。
+- `lesson` 的第一个参数是课号（4 位数字），工作区是第二个位置参数；顺序反了会报「课号必须是 4 位数字」。
+- `notes` 读 `.notes/*.jsonl`，页面笔记面板存在浏览器 localStorage，两者不互通；空笔记是正常输出不是 bug。
+- `export` 写 `<工作区>/site/`，不是仓库的 `docs/`；仓库的 `docs/` 是手维护的落地页。
+- 生成物（`docs/assets/*.png`、`docs/assets/video/*`）不要手改；改 HTML 源再重渲染。
+
+## 功能地图
+
+行为清单见 [`references/feature-map.md`](references/feature-map.md)：每个命令 / 页面回答同样四个问题——有什么、用户怎么到达、怎么驱动验证、哪里常骗人。

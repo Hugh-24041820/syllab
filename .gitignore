@@ -15,12 +15,23 @@ build/
 .env.*
 !.env.example
 
-# 双 Agent 锁（本地，不入库）
-handoff/OWNER.json
+# 本地协作与记忆文件（只在本机保留，不入库）
+/AGENTS.md
+/handoff/
+/memory/
+/scripts/agent_gate.py
+/scripts/log_run.py
+/docs/初赛帖-*.md
+/docs/视频帖补充块.md
+/docs/赛事系统媒体格式.md
+/docs/assets/初赛帖-*.png
 
 # 覆盖率
 .coverage
 htmlcov/
+
+# 验证报告（本地产物）
+verify-report/
 
 # 生成物
 site/

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 验证技能 `.agents/skills/verify-syllab/`（SKILL.md + `references/feature-map.md`）、`scripts/verify.py`、`just verify` 与 `docs/verify.md`：14 条断言，一条命令产出 `verify-report/`（不入库）。
+- TRAE 项目规则 `.trae/rules/project_rules.md` 改为产品开发规则（uv run、测试驱动、验证口径）。
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
@@ -15,7 +20,6 @@
 - 落地页 v2：`docs/index.html` 改为证据仪表盘 + 元件丝印；两套 1200×1600 海报源文件 `docs/assets/poster-silkscreen.html`、`docs/assets/poster-redgreen.html`。
 - `docs/演示脚本.md`：45–60 秒保底版与 90 秒完整版分镜。
 - 工程化：`uv` 环境与锁文件、`ruff`、`pytest-cov`、`pre-commit`、GitHub Actions CI。
-- 双 Agent 同步协议：`handoff/PROTOCOL.md`、`scripts/agent_gate.py`、`scripts/log_run.py`。
 - 开发工具：`.editorconfig`、VS Code 推荐扩展与设置、`justfile`。
 
 ### Changed

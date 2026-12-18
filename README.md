@@ -129,7 +129,7 @@ $ uv run syllab check examples/c51-course
 ### v2.1（TO DO，不阻塞提交）
 
 - **`syllab import`**：把任意格式的文件复制进 `resources/`，并自动追加 `RESOURCES.md` 一行（资料 / 来源 / 用途 / 使用方式）；仍不做格式解析。
-- **本机资料工具链**：把 Hermes 已有的 PDF/PPT/OCR/音频转写流程接成可选适配器；课谱负责归档和来源，解析交给工具。
+- **本机资料工具链**：把本机已有的 PDF/PPT/OCR/音频转写流程接成可选适配器；课谱负责归档和来源，解析交给工具。
 - **规则包 v2**：按课程扩展 `check`，不只五条通用规则。
 
 ### v3（TO DO / 决赛扩充）
@@ -155,8 +155,6 @@ docs/                         产品文档 + GitHub Pages 演示站
 docs/演示脚本.md              45–60 秒 / 90 秒演示分镜
 docs/assets/                  海报、效果图、截图
 tests/                        pytest
-handoff/                      两个 Agent 的交接单
-memory/                       跨会话记忆三件套
 ```
 
 ## 开发
@@ -165,10 +163,10 @@ memory/                       跨会话记忆三件套
 uv sync --python 3.11 --extra dev
 uv run pre-commit install --hook-type pre-commit --hook-type pre-push
 just check                 # ruff + pytest
-just sync trae "任务名"     # 跑 pytest 并写入 handoff/STATE.md
+just verify                # 一条命令留验证证据（见 docs/verify.md）
 ```
 
-- 两个 Agent 的同步协议：`handoff/PROTOCOL.md`。
+- 验证手册：`docs/verify.md`；验证技能：`.agents/skills/verify-syllab/SKILL.md`。
 - CI：GitHub Actions 跑 ruff + format check + pytest；`main` 必须绿。
 - 不要用全局 `python3`；统一 `uv run`。
 

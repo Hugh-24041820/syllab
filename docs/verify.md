@@ -1,0 +1,48 @@
+# 课谱验证手册
+
+> 对应脚本 `scripts/verify.py`（`just verify`），报告写到 `verify-report/`（已在 `.gitignore`）。
+> 一句话：**改完就跑，贴真实输出；跑不通就写「未验证」。**
+
+## 怎么跑
+
+```bash
+just verify                      # 或 uv run python scripts/verify.py
+uv run pytest -q                 # 只跑测试
+uv run syllab check examples/c51-course   # 只查好样例
+```
+
+## 判断标准（14 条断言）
+
+| 类别 | 断言 |
+|---|---|
+| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review |
+| 测试 | `pytest -q` exit 0，无 failed |
+| 静态 | `ruff check .` exit 0 |
+| 好样例 | `check examples/c51-course` exit 0，输出「全部通过」「0 个错误」 |
+| 坏样例 | `check examples/broken-course` exit 1，输出「4 个错误」，含 R1/R2/R3/R5 |
+| 计划 | `plan examples/c51-course` exit 0，列出 0001/0002/0003 |
+| 提示词 | `lesson 0001 examples/c51-course` exit 0，且工作区文件列表不变 |
+| 学习台 | `status examples/c51-course` exit 0，输出「今日学习台」 |
+| 笔记 | `notes examples/c51-course` exit 0 |
+| 新建 | `init c51 --path <tmp>` exit 0，生成 MISSION.md / syllabus.md / lessons/ |
+| 模板 | 新建工作区 `check` exit 1，4 个错误 |
+| 复习 | `review <tmp>` exit 0，写出 review.md |
+| 导出 | `export <tmp>` exit 0，`site/index.html` + `site/lessons/*.html` ≥ 3 页 |
+| 素材 | `docs/index.html`、`docs/assets/{poster,lesson,status}.png` 存在 |
+
+## 退出码约定
+
+| 命令 | 0 | 1 | 2 |
+|---|---|---|---|
+| `check` | 没有错误 | 有错误（坏样例就是 1） | 用法错误 |
+| 其他 | 成功 | 执行出错 | 用法错误 |
+
+## 什么算证据
+
+- 贴命令 + 退出码 + 输出尾部，或者直接引用 `verify-report/report.md`。不写「应该能过」。
+- 改了页面要看渲染：`just serve` → 浏览器打开 <http://localhost:8000>，截图存 `verify-report/screenshots/`。
+- 改了生成物？不行——改源文件（HTML）再重渲染，生成物不手改。
+
+## 已知会骗人的地方
+
+见 `.agents/skills/verify-syllab/SKILL.md` 的「常见骗人处」。
