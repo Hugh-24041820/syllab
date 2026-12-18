@@ -646,3 +646,120 @@ def test_package_version_fallback_matches_pyproject(monkeypatch: pytest.MonkeyPa
 
     assert __version__ == "0.2.0"
     assert mcp_server._package_version() == "0.2.0"
+
+
+def test_tools_list_returns_isolated_schema_copies(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    first = call(ws, "tools/list")
+    assert first is not None
+    first["result"]["tools"][2]["inputSchema"]["properties"]["lesson"]["description"] = "mutated"
+    second = call(ws, "tools/list")
+    assert second is not None
+    assert (
+        second["result"]["tools"][2]["inputSchema"]["properties"]["lesson"]["description"]
+        == "4 位课号，例如 0002"
+    )
+
+
+def test_resources_read_internal_exception_returns_32603(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = make_course(tmp_path)
+
+    def boom(_path: Path) -> str:
+        raise OSError("disk read failed")
+
+    monkeypatch.setattr(mcp_server, "_read_text", boom)
+    response = call(ws, "resources/read", {"uri": "syllab://workspace/syllabus.md"})
+    assert response is not None
+    assert response["error"]["code"] == -32603
+    assert "读取资源失败" in response["error"]["message"]
+    assert "disk read failed" in response["error"]["message"]
+
+
+def test_resources_reject_symlink_escape(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    secret = tmp_path / "outside-secret.md"
+    secret.write_text("SECRET", encoding="utf-8")
+    target = ws / "handoff.md"
+    try:
+        target.symlink_to(secret)
+    except OSError:
+        pytest.skip("当前环境不允许创建符号链接")
+    listed = call(ws, "resources/list")
+    assert listed is not None
+    uris = [item["uri"] for item in listed["result"]["resources"]]
+    assert "syllab://workspace/handoff.md" not in uris
+    read_resp = call(ws, "resources/read", {"uri": "syllab://workspace/handoff.md"})
+    assert read_resp is not None
+    assert read_resp["error"]["code"] == -32602
+
+
+def test_tools_call_handoff_matches_cli_ignoring_timestamp(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    result = call_tool(ws, "syllab_handoff", {})
+    assert result["isError"] is False
+    cli_result = runner.invoke(app, ["handoff", str(ws), "--stdout"])
+    assert cli_result.exit_code == 0
+
+    def strip_timestamp(text: str) -> list[str]:
+        return [ln for ln in text.splitlines() if not ln.startswith("> 生成时间：")]
+
+    assert strip_timestamp(result_text(result)) == strip_timestamp(cli_result.stdout)
+
+
+def test_serve_stdio_multi_call_session(tmp_path: Path) -> None:
+    ws = make_course(tmp_path)
+    messages = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-03-26"},
+        },
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "syllab_check", "arguments": {}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "syllab_status", "arguments": {}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {"name": "syllab_lesson", "arguments": {"lesson": "0001"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {"name": "syllab_handoff", "arguments": {}},
+        },
+        {"jsonrpc": "2.0", "id": 7, "method": "resources/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "resources/read",
+            "params": {"uri": "syllab://workspace/MISSION.md"},
+        },
+        {"jsonrpc": "2.0", "id": 9, "method": "ping"},
+    ]
+    raw_in = io.BytesIO(
+        b"".join((json.dumps(m, ensure_ascii=False) + "\n").encode("utf-8") for m in messages)
+    )
+    stdout = io.StringIO()
+    assert mcp_server.serve_stdio(ws, raw_in, stdout) == 0
+    lines = stdout.getvalue().splitlines()
+    assert len(lines) == 9
+    parsed = [json.loads(line) for line in lines]
+    assert [item["id"] for item in parsed] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    assert parsed[0]["result"]["protocolVersion"] == "2025-03-26"
+    assert all(parsed[i]["result"]["isError"] is False for i in (2, 3, 4, 5))

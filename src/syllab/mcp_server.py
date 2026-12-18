@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+import copy
 import errno
 import importlib.metadata
 import json
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, TextIO
 
@@ -21,58 +23,85 @@ SERVER_NAME = "syllab"
 RESOURCE_PREFIX = "syllab://workspace/"
 RESOURCE_MIME = "text/markdown"
 
-_TOOL_NAMES = ("syllab_check", "syllab_status", "syllab_lesson", "syllab_handoff")
 _RESOURCES: tuple[tuple[str, str], ...] = (
     ("AGENTS.md", "工作区代理入口与约定"),
     ("MISSION.md", "课程使命与边界"),
     ("syllabus.md", "课节计划与前置关系"),
     ("handoff.md", "零上下文新会话交接包（已生成时）"),
 )
+_RESOURCE_NAMES = frozenset(name for name, _ in _RESOURCES)
 
-_TOOL_DEFINITIONS: list[dict[str, Any]] = [
-    {
-        "name": "syllab_check",
-        "description": "检查课程工作区（文件、约束、测验、资源登记），等价 CLI syllab check",
-        "inputSchema": {
+
+@dataclass(frozen=True)
+class _ToolSpec:
+    name: str
+    description: str
+    build_args: Callable[[Path, dict[str, Any]], list[str]]
+    properties: dict[str, Any] = field(default_factory=dict)
+    required: tuple[str, ...] = ()
+    validate: Callable[[dict[str, Any]], tuple[dict[str, Any] | None, str | None]] | None = None
+
+    def to_definition(self) -> dict[str, Any]:
+        schema: dict[str, Any] = {
             "type": "object",
-            "properties": {},
+            "properties": copy.deepcopy(self.properties),
             "additionalProperties": False,
+        }
+        if self.required:
+            schema["required"] = list(self.required)
+        return {
+            "name": self.name,
+            "description": self.description,
+            "inputSchema": schema,
+        }
+
+
+def _validate_lesson_args(arguments: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    if "lesson" not in arguments:
+        return None, "缺少必填参数 lesson（4 位课号，例如 0002）。"
+    number = arguments["lesson"]
+    if not isinstance(number, str) or not number.strip():
+        return None, "参数 lesson 必须是非空字符串（4 位课号，例如 0002）。"
+    if not re.fullmatch(r"[0-9]{4}", number):
+        return None, "课号必须是 4 位数字，例如 0002。"
+    return {"lesson": number}, None
+
+
+_TOOL_SPECS: tuple[_ToolSpec, ...] = (
+    _ToolSpec(
+        name="syllab_check",
+        description="检查课程工作区（文件、约束、测验、资源登记），等价 CLI syllab check",
+        build_args=lambda ws, _args: ["check", str(ws)],
+    ),
+    _ToolSpec(
+        name="syllab_status",
+        description="查看课程学习进度、下一课与最近记录，等价 CLI syllab status",
+        build_args=lambda ws, _args: ["status", str(ws)],
+    ),
+    _ToolSpec(
+        name="syllab_lesson",
+        description="输出指定课号的教学提示词与验收标准（不写文件），等价 CLI syllab lesson",
+        properties={
+            "lesson": {
+                "type": "string",
+                "description": "4 位课号，例如 0002",
+            }
         },
-    },
-    {
-        "name": "syllab_status",
-        "description": "查看课程学习进度、下一课与最近记录，等价 CLI syllab status",
-        "inputSchema": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "syllab_lesson",
-        "description": "输出指定课号的教学提示词与验收标准（不写文件），等价 CLI syllab lesson",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "lesson": {
-                    "type": "string",
-                    "description": "4 位课号，例如 0002",
-                }
-            },
-            "required": ["lesson"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "syllab_handoff",
-        "description": "生成交接包 handoff.md 全文（不写盘），等价 CLI syllab handoff --stdout",
-        "inputSchema": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        },
-    },
-]
+        required=("lesson",),
+        validate=_validate_lesson_args,
+        build_args=lambda ws, args: ["lesson", str(args["lesson"]), str(ws)],
+    ),
+    _ToolSpec(
+        name="syllab_handoff",
+        description="生成交接包 handoff.md 全文（不写盘），等价 CLI syllab handoff --stdout",
+        build_args=lambda ws, _args: ["handoff", str(ws), "--stdout"],
+    ),
+)
+_TOOL_INDEX: dict[str, _ToolSpec] = {spec.name: spec for spec in _TOOL_SPECS}
+
+
+def _tool_definitions() -> list[dict[str, Any]]:
+    return [spec.to_definition() for spec in _TOOL_SPECS]
 
 
 def _package_version() -> str:
@@ -139,49 +168,29 @@ def _run_cli_command(args: Sequence[str]) -> tuple[int, str]:
     return int(result.exit_code), text
 
 
-def _descriptor(name: str) -> dict[str, Any]:
-    for item in _TOOL_DEFINITIONS:
-        if item["name"] == name:
-            return item
-    raise KeyError(name)
-
-
-def _validate_arguments(tool: str, arguments: Any) -> tuple[dict[str, Any] | None, str | None]:
+def _validate_arguments(
+    spec: _ToolSpec, arguments: Any
+) -> tuple[dict[str, Any] | None, str | None]:
     if arguments is None:
         arguments = {}
     if not isinstance(arguments, dict):
         return None, "参数必须是 JSON 对象。"
-    properties = _descriptor(tool)["inputSchema"]["properties"]
-    extra = sorted(str(key) for key in arguments if key not in properties)
+    extra = sorted(str(key) for key in arguments if key not in spec.properties)
     if extra:
-        return None, f"参数错误：{tool} 不接受字段 {'、'.join(extra)}。"
-    if tool == "syllab_lesson":
-        if "lesson" not in arguments:
-            return None, "缺少必填参数 lesson（4 位课号，例如 0002）。"
-        number = arguments["lesson"]
-        if not isinstance(number, str) or not number.strip():
-            return None, "参数 lesson 必须是非空字符串（4 位课号，例如 0002）。"
-        if not re.fullmatch(r"[0-9]{4}", number):
-            return None, "课号必须是 4 位数字，例如 0002。"
-        return {"lesson": number}, None
+        return None, f"参数错误：{spec.name} 不接受字段 {'、'.join(extra)}。"
+    if spec.validate is not None:
+        return spec.validate(arguments)
     return {}, None
 
 
 def _call_tool(ws: Path, name: str, arguments: Any) -> dict[str, Any]:
-    validated, error_text = _validate_arguments(name, arguments)
+    spec = _TOOL_INDEX.get(name)
+    if spec is None:
+        return _tool_result(f"未知工具：{name}", True)
+    validated, error_text = _validate_arguments(spec, arguments)
     if validated is None:
         return _tool_result(error_text or "参数错误。", True)
-    args: list[str]
-    if name == "syllab_check":
-        args = ["check", str(ws)]
-    elif name == "syllab_status":
-        args = ["status", str(ws)]
-    elif name == "syllab_lesson":
-        args = ["lesson", validated["lesson"], str(ws)]
-    elif name == "syllab_handoff":
-        args = ["handoff", str(ws), "--stdout"]
-    else:
-        return _tool_result(f"未知工具：{name}", True)
+    args = spec.build_args(ws, validated)
     try:
         exit_code, text = _run_cli_command(args)
     except Exception as exc:  # noqa: BLE001 - 服务不能因 handler 异常退出
@@ -189,10 +198,20 @@ def _call_tool(ws: Path, name: str, arguments: Any) -> dict[str, Any]:
     return _tool_result(text, exit_code != 0)
 
 
+def _resolve_resource_path(ws: Path, name: str) -> Path | None:
+    if name not in _RESOURCE_NAMES:
+        return None
+    ws_root = ws.resolve()
+    candidate = (ws_root / name).resolve()
+    if not candidate.is_relative_to(ws_root):
+        return None
+    return candidate if candidate.is_file() else None
+
+
 def _resource_entries(ws: Path) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     for name, description in _RESOURCES:
-        if (ws / name).is_file():
+        if _resolve_resource_path(ws, name) is not None:
             entries.append(
                 {
                     "uri": f"{RESOURCE_PREFIX}{name}",
@@ -234,7 +253,7 @@ def _handle_tools_call(ws: Path, message: dict[str, Any]) -> dict[str, Any]:
     params = message.get("params")
     request_id = _valid_id(message)
     name = params.get("name") if isinstance(params, dict) else None
-    if not isinstance(name, str) or name not in _TOOL_NAMES:
+    if not isinstance(name, str) or name not in _TOOL_INDEX:
         display = name if isinstance(name, str) else ""
         return _error_response(request_id, -32602, f"未知工具：{display}")
     arguments = params.get("arguments") if isinstance(params, dict) else None
@@ -246,17 +265,18 @@ def _handle_resources_read(ws: Path, message: dict[str, Any]) -> dict[str, Any]:
     request_id = _valid_id(message)
     uri = params.get("uri") if isinstance(params, dict) else None
     display = uri if isinstance(uri, str) else ""
-    fixed_names = {name for name, _ in _RESOURCES}
-    if isinstance(uri, str) and uri.startswith(RESOURCE_PREFIX):
-        name = uri[len(RESOURCE_PREFIX) :]
-    else:
-        name = ""
-    if name not in fixed_names or not (ws / name).is_file():
+    name = (
+        uri[len(RESOURCE_PREFIX) :]
+        if isinstance(uri, str) and uri.startswith(RESOURCE_PREFIX)
+        else ""
+    )
+    path = _resolve_resource_path(ws, name)
+    if path is None:
         return _error_response(request_id, -32602, f"未知资源：{display}")
     content = {
         "uri": uri,
         "mimeType": RESOURCE_MIME,
-        "text": _read_text(ws / name),
+        "text": _read_text(path),
     }
     return _result_response(request_id, {"contents": [content]})
 
@@ -287,7 +307,7 @@ def handle_message(ws: Path, message: Any) -> dict[str, Any] | None:
     if method == "ping":
         return _result_response(request_id, {})
     if method == "tools/list":
-        return _result_response(request_id, {"tools": _TOOL_DEFINITIONS})
+        return _result_response(request_id, {"tools": _tool_definitions()})
     if method == "tools/call":
         try:
             return _handle_tools_call(ws, message)
@@ -299,7 +319,7 @@ def handle_message(ws: Path, message: Any) -> dict[str, Any] | None:
         try:
             return _handle_resources_read(ws, message)
         except Exception as exc:  # noqa: BLE001 - 服务不退出
-            return _error_response(request_id, -32602, f"读取资源失败：{exc}")
+            return _error_response(request_id, -32603, f"读取资源失败：{exc}")
     return _error_response(request_id, -32601, f"Method not found: {method}")
 
 
@@ -357,14 +377,9 @@ def serve_stdio(ws: Path, raw_in: BinaryIO, stdout: TextIO) -> int:
 
 def serve(ws: Path, stdin: TextIO, stdout: TextIO) -> int:
     """逐行读 JSON-RPC，响应逐行写回并 flush；EOF / Ctrl+C 返回 0。"""
-    first = True
     try:
         for raw_line in stdin:
-            line = raw_line
-            if first:
-                line = line.lstrip("\ufeff")
-                first = False
-            response = handle_line(ws, line)
+            response = handle_line(ws, raw_line)
             if response is None:
                 continue
             if not _write_response(stdout, response):
