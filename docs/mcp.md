@@ -37,7 +37,7 @@
 |---|---|---|---|
 | `syllab_check` | `{}` | `syllab check <ws>` | 命令 stdout（+ stderr 若非空） |
 | `syllab_status` | `{}` | `syllab status <ws>` | 同上 |
-| `syllab_lesson` | `{"lesson": "0002"}`（必填，非空字符串） | `syllab lesson <ws> 0002` | 同上（含该课教学提示词） |
+| `syllab_lesson` | `{"lesson": "0002"}`（必填，非空字符串） | `syllab lesson 0002 <ws>` | 同上（含该课教学提示词） |
 | `syllab_handoff` | `{}` | `syllab handoff <ws> --stdout` | `handoff.md` 全文（不写盘） |
 
 - 工具 `description`：中文一句话，点出何时用（如 `syllab_check`：`检查课程工作区（文件、约束、测验、资源登记），等价 CLI syllab check`）。
