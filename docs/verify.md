@@ -11,11 +11,11 @@ uv run pytest -q                 # 只跑测试
 uv run syllab check examples/c51-course   # 只查好样例
 ```
 
-## 判断标准（24 条断言）
+## 判断标准（25 条断言）
 
 | 类别 | 断言 |
 |---|---|
-| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve/setup/doctor/handoff/chat |
+| 入口 | `syllab --help` exit 0，列出 init/plan/check/status/export/lesson/notes/review/import/serve/setup/doctor/handoff/chat/mcp |
 | 测试 | `pytest -q` exit 0，无 failed |
 | 静态 | `ruff check .` exit 0 |
 | 好样例 | `check examples/c51-course` exit 0，输出「全部通过」「0 个错误」 |
@@ -38,6 +38,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | 体检 | `doctor examples/c51-course` exit 0，输出含 `ok`（8 项：workspace / notes-dir / python / pymupdf / pptx / docx / mineru / antiword） |
 | 工具组 | `setup --list` exit 0，列出 core / ocr / legacy-doc |
 | 安装计划 | `setup --dry-run --group core` exit 0，输出含 `pip`，不执行安装 |
+| MCP | 子进程 `syllab mcp examples/c51-course`，stdin 喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行；stdout 逐行解析为 JSON-RPC：`serverInfo.name == "syllab"`、4 个工具、handoff 文本含 `# 交接包`，进程 exit 0 |
 | 素材 | `docs/index.html`、`docs/assets/{poster,lesson,status}.png` 存在 |
 
 ## 退出码约定
@@ -51,6 +52,7 @@ uv run syllab check examples/c51-course   # 只查好样例
 | `setup` | 成功 / 已就绪 / 用户取消 | 有命令执行失败，或安装后仍缺 | 用法错误（未知工具组） |
 | `handoff` | 生成成功（`--stdout` 只打印） | — | 用法错误（工作区无效 / 笔记 JSON 损坏 / 无法写入） |
 | `chat` | 正常退出（`/exit`、`/quit`、EOF、Ctrl+C） | — | 未配置 `SYLLAB_API_BASE` / `SYLLAB_API_KEY` / `SYLLAB_MODEL`，或工作区无效 |
+| `mcp` | 正常退出（stdin EOF、Ctrl+C） | — | 用法错误（工作区无效 / 不存在） |
 | 其他 | 成功 | 执行出错 | 用法错误 |
 
 ## 什么算证据

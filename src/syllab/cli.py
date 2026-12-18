@@ -28,7 +28,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from . import importers
+from . import importers, mcp_server
 from .handoff import build_handoff, handoff_summary, plan_lessons
 from .importers.doc import find_antiword
 from .importers.doc import version_of as antiword_version
@@ -1247,6 +1247,51 @@ def handoff(
         typer.echo(text, nl=False)
     else:
         typer.echo(f"已生成交接包：{target}（{summary['chars']} 字）")
+
+
+# ---------------------------------------------------------------------------
+# mcp（P3-1，stdio MCP 服务，规格见 docs/mcp.md）
+# ---------------------------------------------------------------------------
+
+
+@app.command()
+def mcp(
+    workspace: Path | None = typer.Argument(
+        None, help="课程工作区（默认 SYLLAB_WORKSPACE 或当前目录）"
+    ),
+) -> None:
+    """启动 stdio MCP 服务：check/status/lesson/handoff 暴露为 tools。"""
+    env_workspace = os.environ.get("SYLLAB_WORKSPACE", "").strip()
+    if workspace is not None:
+        candidate = workspace
+    elif env_workspace:
+        candidate = Path(env_workspace)
+    else:
+        candidate = Path(".")
+    expanded = candidate.expanduser()
+    if not expanded.exists():
+        typer.echo(f"找不到课程工作区：{expanded}（需要包含 lessons/ 目录）", err=True)
+        raise typer.Exit(2)
+    try:
+        ws = _resolve_workspace(expanded)
+    except typer.BadParameter as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from None
+    typer.echo(
+        f"课谱 MCP 服务（stdio）· 工作区：{ws.resolve()} · 协议：{mcp_server.DEFAULT_PROTOCOL_VERSION}",
+        err=True,
+    )
+    for stream in (sys.stdin, sys.stdout):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            with contextlib.suppress(ValueError, OSError):
+                reconfigure(encoding="utf-8")
+    try:
+        code = mcp_server.serve(ws, sys.stdin, sys.stdout)
+    except KeyboardInterrupt:
+        code = 0
+    if code:
+        raise typer.Exit(code)
 
 
 # ---------------------------------------------------------------------------

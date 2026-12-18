@@ -35,6 +35,7 @@ COMMANDS = [
     "serve",
     "setup",
     "doctor",
+    "mcp",
 ]
 IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
 IMPORT_STATUSES = {"已转换", "待处理", "需 OCR"}
@@ -127,7 +128,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 14 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 15 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -473,6 +474,84 @@ def main() -> int:
     steps.append(step)
     step, _ = check("setup 只打印计划", ["setup", "--dry-run", "--group", "core"], 0, ["pip"])
     steps.append(step)
+
+    # 12b. mcp（P3-1）：stdio 喂 initialize + tools/list + tools/call syllab_handoff
+    mcp_requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "verify", "version": "0"},
+            },
+        },
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "syllab_handoff", "arguments": {}},
+        },
+    ]
+    stdin_text = "\n".join(json.dumps(item, ensure_ascii=False) for item in mcp_requests) + "\n"
+    proc = run([python, "-m", "syllab", "mcp", "examples/c51-course"], stdin_text=stdin_text)
+    mcp_problems: list[str] = []
+    responses: list[dict[str, object]] = []
+    for line in proc.stdout.splitlines():
+        if not line.strip():
+            continue
+        try:
+            parsed = json.loads(line)
+        except json.JSONDecodeError:
+            mcp_problems.append(f"stdout 非 JSON 行：{line[:80]}")
+            continue
+        if not isinstance(parsed, dict) or parsed.get("jsonrpc") != "2.0":
+            mcp_problems.append(f"stdout 非 JSON-RPC 对象：{line[:80]}")
+            continue
+        responses.append(parsed)
+    if proc.returncode != 0:
+        mcp_problems.append(f"exit {proc.returncode} != 0")
+    if len(responses) != 3:
+        mcp_problems.append(f"响应行数 {len(responses)} != 3")
+    else:
+        init_result = responses[0].get("result")
+        server_info = init_result.get("serverInfo") if isinstance(init_result, dict) else None
+        server_name = server_info.get("name") if isinstance(server_info, dict) else None
+        if server_name != "syllab":
+            mcp_problems.append(f"serverInfo.name = {server_name!r}")
+        tools_result = responses[1].get("result")
+        tools = tools_result.get("tools") if isinstance(tools_result, dict) else None
+        tool_names = (
+            [item.get("name") for item in tools if isinstance(item, dict)]
+            if isinstance(tools, list)
+            else []
+        )
+        expected_tools = ["syllab_check", "syllab_status", "syllab_lesson", "syllab_handoff"]
+        if tool_names != expected_tools:
+            mcp_problems.append(f"tools/list = {tool_names!r}")
+        call_result = responses[2].get("result")
+        content = call_result.get("content") if isinstance(call_result, dict) else None
+        call_text = (
+            "".join(str(item.get("text", "")) for item in content if isinstance(item, dict))
+            if isinstance(content, list)
+            else ""
+        )
+        if "# 交接包" not in call_text:
+            mcp_problems.append("syllab_handoff 文本缺「# 交接包」")
+        if isinstance(call_result, dict) and call_result.get("isError") is not False:
+            mcp_problems.append("syllab_handoff isError 不是 false")
+    steps.append(
+        Step(
+            "mcp stdio 三连调用",
+            "syllab mcp examples/c51-course（initialize + tools/list + tools/call syllab_handoff）",
+            proc.returncode,
+            not mcp_problems,
+            "exit 0；stdout 三行 JSON-RPC；serverInfo.name==syllab；4 个工具；handoff 文本含「# 交接包」",
+            "; ".join(mcp_problems) if mcp_problems else tail(proc.stdout, 3),
+        )
+    )
 
     # 13. 落地页与演示素材存在
     pages = ROOT / "docs" / "index.html"

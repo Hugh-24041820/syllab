@@ -80,6 +80,13 @@
 - **怎么驱动验证**：不配 `SYLLAB_API_*` 跑 `chat examples/c51-course` → exit 2 且含「未配置」（`just verify` 已含这条断言）；`tests/test_chat.py`（20 例）不联网，覆盖启动三行、`/help`、`/handoff` 绝对路径、`/model` 当前 / 告警 / 解除、有输入后不再解除、请求体、失败提示、`/exit` 与 EOF、`--model` 覆盖、key 打码；`tests/test_model_guard.py`（7 例）钉状态机三事件与四字段。
 - **哪里常骗人**：换模型防呆只在直连模式内，外部 Agent 不监控；状态机按 `docs/direct.md` §3，每次 `warning` 切换都会把 `input_since_switch` 复位，所以「有输入后再切回仍告警」的场景是 **先切模型、再发消息、再切回**；未配置 → exit 2 是正常路径；`handoff.md` 缺失时 `chat` 会自己生成，别在 `examples/` 上直接跑；失败不退出 REPL，退出码仍是 0；`--model` 不写环境变量。
 
+## mcp
+
+- **有什么**：stdio MCP 服务（P3-1，规格 `docs/mcp.md`），纯标准库 JSON-RPC 2.0 子集，入口 `syllab mcp [工作区]`（工作区：位置参数 > `SYLLAB_WORKSPACE` > 当前目录；无效 → stderr 中文 + exit 2）。启动向 stderr 打一行 `课谱 MCP 服务（stdio）· 工作区：<绝对路径> · 协议：2024-11-05`，stdout 只走 JSON-RPC；stdin 逐行读 UTF-8（首行容忍 BOM）、空行跳过，每条响应一行 + flush，EOF / Ctrl+C 退出 0。协议：`initialize`（支持版本 `2024-11-05` / `2025-03-26` / `2025-06-18`，否则回退 `2024-11-05`；`capabilities.tools.listChanged=false`、`capabilities.resources.subscribe=false/listChanged=false`；`serverInfo.name=syllab` + 包版本）、通知不回复、`ping` → `{}`、`tools/list`、`tools/call`、`resources/list`、`resources/read`。工具 4 个：`syllab_check` / `syllab_status` / `syllab_lesson`（必填 `lesson` 4 位课号）/ `syllab_handoff`（走 `--stdout` 不写盘），结果文本 == 等价 CLI 输出，`isError` 跟 CLI 退出码；缺参 / 多余字段 / 坏课号 / 找不到课号 → `isError:true` 中文说明。资源 4 个固定文件（`AGENTS.md` / `MISSION.md` / `syllabus.md` / `handoff.md`，存在才列）：uri `syllab://workspace/<相对路径>`，只读全文。错误码：坏 JSON `-32700`（id null）、非对象/缺 method `-32600`、未知方法 `-32601`、未知工具/未知资源 `-32602`。
+- **用户怎么到达**：`uv run syllab mcp <工作区>`，宿主配置里 `command: uv`、`args: ["run","--directory","<课谱仓库>","syllab","mcp","<课程工作区>"]`；手动试可用管道喂 JSON 行。
+- **怎么驱动验证**：子进程 `syllab mcp examples/c51-course`，stdin 喂 `initialize` + `tools/list` + `tools/call syllab_handoff` 三行 → stdout 三行合法 JSON-RPC（`serverInfo.name=="syllab"`、4 个工具、handoff 文本含 `# 交接包`）、exit 0，`just verify` 已含此断言；`tests/test_mcp_server.py`（49 例）覆盖协议错误码、4 个工具成功与 `isError`、与 CLI 输出逐字一致、resources 列表/读取、`serve` 的 `StringIO` 冒烟、CLI 工作区优先级与无效工作区 exit 2。
+- **哪里常骗人**：它是长驻 stdio 进程，验证必须给 stdin 喂 JSON 行并关输入（EOF）才会退出 0；启动行在 stderr 不在 stdout；`syllab_handoff` 工具只走 `--stdout` 不写 `handoff.md`，可对 `examples/c51-course` 跑；`resources/list` 只列存在的文件；参数错是 `isError:true` 文本而非 RPC error，未知工具/资源才是 `-32602`；`isError` 跟等价 CLI 退出码（坏工作区 `syllab_check` 是 `true` 不是崩溃）。
+
 ## export
 
 - **有什么**：把工作区导出成静态课程站 `<工作区>/site/`（index.html + lessons/ + review.html）；`review.html` 读 `<工作区>/review.md` 做最小渲染（`#` / `##` / `-` / 段落，HTML 转义），顶部「← 返回首页」，缺文件时显示「还没有 review.md，先运行 syllab review」；首页加「复习清单」链接；不复制 `.notes/` 原文。

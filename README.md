@@ -40,6 +40,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | `serve` | 本地笔记服务：静态托管课节页 + `/api/notes` 直接写 `.notes/*.jsonl`（只绑 127.0.0.1） | 可运行 |
 | `review` | 按「学会了 / 卡点 / 下一步」生成 `review.md` | 可运行 |
 | `handoff` | 生成交接包 `<工作区>/handoff.md`（7 节：四问速答 / 使命 / 进度 / 卡点与未解决笔记 / 下一步 / 教学口径与约束 / 术语表），支持 `--out` / `--stdout` / `--json` | 可运行 |
+| `mcp` | stdio MCP 服务：把 `check` / `status` / `lesson` / `handoff` 暴露为 4 个 tools，把 `AGENTS.md` / `MISSION.md` / `syllabus.md` / `handoff.md` 暴露为只读 resources；纯标准库，stdout 只走 JSON-RPC | 可运行 |
 | `chat` | 可选直连模式：本地 REPL，系统提示词 = `handoff.md` 全文，`/model` 切模型走防呆状态机；不配置时只给中文提示、退出码 2 | 可运行 |
 | `status` | 一屏学习台：进度、下一课、最近记录 | 可运行 |
 | `export` | 导出静态课程站到 `<工作区>/site/` | 可运行 |
@@ -50,7 +51,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 `syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`、`handoff.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
-验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` / `handoff` / `chat` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` / `doctor` / `setup` / `handoff` / `chat` / `mcp` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
 `syllab setup` 按工具组装可选依赖：默认 `core`（pymupdf / python-pptx / python-docx，文本层 PDF、PPTX、DOCX）；`--group ocr` 装 MinerU（体积大、GB 级模型，必须显式点名并二次确认）；`--group legacy-doc` 不 pip，探测 PATH / `SYLLAB_ANTIWORD` / Git for Windows 自带路径，确认后 `setx SYLLAB_ANTIWORD "<path>"` 并提示新开终端生效，找不到就打印平台安装命令。`--list` 看三组状态，`--dry-run` 只打印可复制命令，不带 `--yes` 一律先确认。
 
@@ -80,7 +81,35 @@ REPL 命令：`/help`、`/model [名字]`、`/handoff`、`/exit`（`/quit` 同�
 
 换模型防呆：`/model <新模型>` 先告警（`⚠ 已切换模型：<旧> → <新>。上下文不会迁移；新会话请先读 handoff.md（/handoff 看路径）。`）；未输入新内容就 `/model <原模型>` 切回会解除（`已切回原模型 <名>，告警解除（期间没有新输入）。`）；中间发过消息再切回仍是告警。状态机是纯逻辑模块 `src/syllab/model_guard.py`（事件只有 `none` / `warning` / `cleared`），只作用于直连模式；外部 Agent 不监控模型切换。
 
-没配置时 `chat` 只打印「未配置直连模式：缺少 …」+ 怎么设 + 「不配置也能继续用外部 Agent + `syllab handoff`」，退出码 2；其它 13 个命令完全不读这些变量。
+没配置时 `chat` 只打印「未配置直连模式：缺少 …」+ 怎么设 + 「不配置也能继续用外部 Agent + `syllab handoff`」，退出码 2；其它 14 个命令完全不读这些变量。
+
+## MCP 接入（stdio）
+
+`syllab mcp [工作区]` 是第 15 个命令：标准库实现的 stdio MCP 服务（JSON-RPC 2.0 子集，协议默认 `2024-11-05`），给支持 MCP 的宿主（如 TRAE / Claude Desktop / Codex 等）提供 4 个 tools 与最多 4 个只读 resources。工作区按「位置参数 > 环境变量 `SYLLAB_WORKSPACE` > 当前目录」解析，无效时中文报错到 stderr 并退出 2；启动行固定打到 stderr（`课谱 MCP 服务（stdio）· 工作区：<绝对路径> · 协议：2024-11-05`），**stdout 只有 JSON-RPC 行**；stdin EOF 或 Ctrl+C 退出 0。
+
+| 工具 | 入参 | 等价 CLI | 结果 |
+|---|---|---|---|
+| `syllab_check` | `{}` | `syllab check <工作区>` | 命令输出文本；`isError` 跟退出码（有错误 = `true`） |
+| `syllab_status` | `{}` | `syllab status <工作区>` | 学习台输出 |
+| `syllab_lesson` | `{"lesson":"0002"}`（必填 4 位课号） | `syllab lesson <工作区> 0002` | 教学提示词；缺参 / 多余字段 / 坏课号 → `isError:true` 中文说明 |
+| `syllab_handoff` | `{}` | `syllab handoff <工作区> --stdout` | `handoff.md` 全文（不写盘） |
+
+只读资源（`resources/list` 只列存在的固定文件，`resources/read` 读全文）：`syllab://workspace/AGENTS.md`、`syllab://workspace/MISSION.md`、`syllab://workspace/syllabus.md`、`syllab://workspace/handoff.md`（已生成时）。未知工具 / 未知资源返回 RPC error `-32602`；坏 JSON `-32700`、非法请求 `-32600`、未知方法 `-32601`；通知不回复；`ping` 返回 `{}`。
+
+宿主配置片段示例（按宿主实际格式放进 `mcpServers`）：
+
+```json
+{
+  "mcpServers": {
+    "syllab": {
+      "command": "uv",
+      "args": ["run", "--directory", "<课谱仓库>", "syllab", "mcp", "<课程工作区>"]
+    }
+  }
+}
+```
+
+`tests/test_mcp_server.py` 覆盖协议错误码、4 个工具的成功与 `isError` 路径、与 CLI 输出一致、resources 列表与读取、`serve` 的 `StringIO` 冒烟。
 
 ## check 的五条规则
 
@@ -148,10 +177,10 @@ $ uv run syllab check examples/c51-course
 
 ## 现在做到哪
 
-- 14 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除。
+- 15 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」；`doctor` / `setup` 把「缺什么、怎么装」变成可复制命令；`handoff` 一条命令产出 7 节交接包（四问速答、进度、卡点、下一步、教学口径、术语）；`chat` 是可选的直连 REPL，`/model` 切模型有防呆告警与解除；`mcp` 用 stdio 把 4 个只读工具与 4 个只读资源接给 MCP 宿主。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 240 例（本机没有 PATH 上的 antiword 时 239 passed、1 例跳过），覆盖率 85%；`just verify` 24/24 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2 与 chat 未配置断言）。
+- 测试：`uv run pytest -q` 289 例（本机没有 PATH 上的 antiword 时 288 passed、1 例跳过），覆盖率 85%；`just verify` 25/25 通过（2026-12-19，含 MinerU OCR 实测、S3 笔记闭环、doctor/setup、handoff S2、chat 未配置与 mcp stdio 断言）。
 
 ## 限制
 
@@ -162,6 +191,7 @@ $ uv run syllab check examples/c51-course
 - **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；v2 不排演示视频。
 - **页面动画是教学模型**：扫描、串口时序不是电气仿真，未做实验台实测；打印样式只验到 A4 页数，未做视觉核对。
 - **交接包是本地文件**：`syllab handoff` 生成 `<工作区>/handoff.md`（普通 Markdown，≤ 4000 字），不进 `export` 静态站；内容含学习记录与笔记，分享前自行脱敏；不做 `--check` 与自动刷新，需要最新时重跑。
+- **MCP 只做 stdio**：`syllab mcp` 不提供 SSE/HTTP、prompts 与 sampling；tools 只等价现有只读命令（`syllab_handoff` 走 `--stdout` 不写盘），resources 只列固定 4 个文件且存在才列；不写任何工作区文件。
 
 ## Roadmap
 

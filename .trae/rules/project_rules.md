@@ -18,7 +18,7 @@
 
 - 改坏了：先写出能稳定复现/变红的命令（测试或脚本），再猜根因。
 - 改完跑 `just verify`（`uv run python scripts/verify.py`），证据写入 `verify-report/`（不入库）。
-- 判断标准见 `docs/verify.md`：`check` 好样例 0 错、坏样例恰好 4 错；测试全绿；`--help` 列出 14 个命令。
+- 判断标准见 `docs/verify.md`：`check` 好样例 0 错、坏样例恰好 4 错；测试全绿；`--help` 列出 15 个命令。
 - 不编造命令输出或测试结果；跑不通就写「未验证」。
 - 对外文案只写已发布的事实与数字；评审结论要引用 `just verify` 报告或具体文件行。
 
