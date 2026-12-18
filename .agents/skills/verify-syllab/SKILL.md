@@ -5,7 +5,7 @@ description: "改完课谱后先用：跑 just verify，把证据写进 verify-r
 
 # 验证课谱（verify-syllab）
 
-课谱是纯本地 CLI + 静态 HTML 的产品，没有后端、没有登录。验证 = 真的把命令跑一遍，留退出码和输出。
+课谱是纯本地 CLI + 静态 HTML 的产品，按需起一个只绑 127.0.0.1 的笔记服务；没有账号、不联网、不调模型。验证 = 真的把命令跑一遍，留退出码和输出。
 
 ```bash
 just verify                      # 等价于下面这行，跑完写 verify-report/report.md 与 report.json
@@ -15,24 +15,26 @@ uv run python scripts/verify.py
 只改某一处时，直接跑对应命令（都要 `uv run`，不要用全局 `python`）：
 
 ```bash
-uv run syllab --help                        # 9 个命令都在
+uv run syllab --help                        # 10 个命令都在
 uv run syllab check examples/c51-course     # 好样例：exit 0，0 错误 0 提醒
 uv run syllab check examples/broken-course  # 坏样例：exit 1，恰好 4 个错误
 uv run syllab plan examples/c51-course      # exit 0，3 课按 0001 → 0002/0003
 uv run syllab status examples/c51-course    # exit 0，一屏学习台
 uv run syllab lesson 0001 examples/c51-course  # exit 0，只打印提示词，不写文件
-uv run pytest -q                            # 79 passed（本机有 antiword 或配置 SYLLAB_ANTIWORD 后；未配时 1 例跳过，78 passed）
+uv run pytest -q                            # 157 例：本机没有 antiword 时 156 passed、1 例跳过；覆盖率 83%
 uv run ruff check . && uv run ruff format --check .
 ```
 
-会写文件的命令（`init` / `review` / `export` / `import`）不要在 `examples/` 上验证——`examples/c51-course/site/`、`resources/` 与 `RESOURCES.md` 改动会进 git。用临时目录：
+会写文件的命令（`init` / `review` / `export` / `import` / `serve` / `notes import`）不要在 `examples/` 上验证——`examples/c51-course/site/`、`resources/`、`RESOURCES.md` 与 `.notes/` 改动会进 git。用临时目录：
 
 ```bash
 uv run syllab init c51 --path <tmpdir>          # 生成 <tmpdir>/c51-course
 uv run syllab check <tmpdir>/c51-course         # 模板故意留错：exit 1，4 个错误
-uv run syllab review <tmpdir>/c51-course        # 写出 review.md
-uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/lessons/*.html
+uv run syllab review <tmpdir>/c51-course        # 写出 review.md（含 ## 笔记）
+uv run syllab export <tmpdir>/c51-course        # 写出 site/index.html + site/review.html + site/lessons/*.html
 uv run syllab import <inbox> --workspace <tmpdir>/c51-course  # 写 resources/raw、resources/md、RESOURCES.md
+uv run syllab serve --workspace <tmpdir>/c51-course --port 8765  # 起本地笔记服务，Ctrl+C 停
+uv run syllab notes import <queue.jsonl> --workspace <tmpdir>/c51-course  # 合并页面离线队列
 ```
 
 ## Proof bar（什么才算证据）
@@ -44,6 +46,7 @@ uv run syllab import <inbox> --workspace <tmpdir>/c51-course  # 写 resources/ra
 - 改了演示站（`docs/index.html`）：用 `just serve` 起本地服务，在浏览器里看真实渲染，并截图存到 `verify-report/screenshots/`（不入库）。
 - 改了课节模板或样式：检查公式没用 `$...$`、`notes-panel.*` 已引入、有 `.quiz` 块、没有前向引用——`check` 已覆盖这五条。
 - 改了 `import`：`just verify` 的 4 条 S1 断言（坏文件不中断 / 幂等重跑 / `--offline` / init 模板）必须过；坏文件要标「待处理」且不中断整批。
+- 改了笔记闭环：`uv run python scripts/s3_scenario.py` 必须 exit 0 并打印「S3 通过 8/8」；`just verify` 已含这条断言。手动链路是 `serve` → `POST /api/notes` → `.notes/*.jsonl` → `notes --json` → `review` 的 `## 笔记` → `export` 的 `review.html`。
 
 ## 常见骗人处（Gotchas）
 
@@ -51,7 +54,7 @@ uv run syllab import <inbox> --workspace <tmpdir>/c51-course  # 写 resources/ra
 - Windows 下终端编码是 GBK，断言输出里的中文要用 `PYTHONIOENCODING=utf-8`（`verify.py` 已设）。
 - `check` 的退出码：0 通过、1 有错误（坏样例是 1，不是失败）、2 用法错误（非法参数 / 非法课号）。
 - `lesson` 的第一个参数是课号（4 位数字），工作区是第二个位置参数；顺序反了会报「课号必须是 4 位数字」。
-- `notes` 读 `.notes/*.jsonl`，页面笔记面板存在浏览器 localStorage，两者不互通；空笔记是正常输出不是 bug。
+- `notes` 读 `.notes/*.jsonl`（不存在回退 `notes/`）；起 `syllab serve` 时课节页保存会直接落盘，`file://` 打开或服务没起时进浏览器 localStorage 队列，要手动「导出 JSONL」再 `syllab notes import <文件>` 合并；空笔记是正常输出不是 bug。
 - `export` 写 `<工作区>/site/`，不是仓库的 `docs/`；仓库的 `docs/` 是手维护的落地页。
 - 生成物（`docs/assets/*.png`、`docs/assets/video/*`）不要手改；改 HTML 源再重渲染。
 - `import` 退出码 1 不是崩溃：有 `待处理` / `需 OCR` 就是 1。本机无 MinerU → 扫描 PDF 标「需 OCR」；无 antiword → 旧 `.doc` 标「待处理」，所以去掉坏文件重跑仍可能是 1，按 `docs/import.md` §7 属正常；按 `docs/import.md` §4 配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后其余可转换，重跑为 exit 0。

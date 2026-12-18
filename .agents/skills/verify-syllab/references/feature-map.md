@@ -40,17 +40,24 @@
 
 ## notes
 
-- **有什么**：按课号汇总 `.notes/*.jsonl`（不存在时回退 `notes/`），支持 `--json`。
-- **用户怎么到达**：`syllab notes examples/c51-course`。
-- **怎么驱动验证**：空库 exit 0 输出「还没有笔记」；写入一条 jsonl 后能汇总出来。
-- **哪里常骗人**：课节页笔记面板存浏览器 localStorage，不会自动进 `.notes/`，所以 `notes` 空是正常现象。
+- **有什么**：按课号汇总 `.notes/*.jsonl`（不存在时回退 `notes/`），支持 `--json`；`syllab notes import <文件.jsonl> [--workspace <工作区>] [--json]` 逐行读离线队列（坏行跳过并记 `第 N 行：原因`），合法行整批并入 `.notes/*.jsonl`（补 `v:2` / `id` / `source:"page"` / `synced:true`，缺课号按文件名前缀补），按 id 与内容指纹幂等去重；退出码 0 全成功（含重复）、1 有非法行、2 用法错误。
+- **用户怎么到达**：`syllab notes <工作区> --json`；页面连不上服务时「导出 JSONL」，再 `syllab notes import <文件> --workspace <工作区>`。
+- **怎么驱动验证**：空库 exit 0 输出「还没有笔记」；`tests/test_notes_cli.py` 覆盖合法 / 重复 / 非法行 / 坏 JSON / 补 id / 文件名补课号 / exit 0-1-2 / `--json`；S3 脚本第 8 步验重复导入 `saved:0, duplicate:1` 且行数不变。
+- **哪里常骗人**：`notes import` 走的是普通命令的首参数分派，`--json` 要放在 `import <文件>` 之后；`--workspace` 在汇总模式下也可用，但位置参数优先。页面 queue 是 `synced:false`，落盘后恒 `synced:true`。
+
+## serve
+
+- **有什么**：本地笔记服务（标准库 `ThreadingHTTPServer`，只绑 loopback）：静态托管 `<工作区>/lessons/`、`assets/`，`GET /` 302 到第一个课节；`/api/health`、`/api/notes`（GET 列表 / POST 合并写盘，CORS + OPTIONS 204）。`--host` 非 loopback → 中文报错 exit 2；端口占用 → 提示 `--port` exit 2；Ctrl+C 正常退出。
+- **用户怎么到达**：`syllab serve --workspace <工作区> [--host 127.0.0.1] [--port 8765]`，浏览器打开启动行里的课节地址。
+- **怎么驱动验证**：`uv run python scripts/s3_scenario.py`（随机空闲端口，等 `/api/health` 就绪）必须 8/8；单测 `tests/test_serve.py` 用随机端口发请求，不在单测里 `serve_forever`。
+- **哪里常骗人**：端口被占用时启动行还没打印就 exit 2，别以为是服务卡住；`build_server` 传 `port=0` 会取随机端口（只在测试里用）；服务运行中同时跑 `notes import` 属少见并发，没有跨进程锁。
 
 ## review
 
-- **有什么**：把学习记录汇总成 `review.md`（学会了 / 卡点 / 下一步）。
+- **有什么**：把学习记录汇总成 `review.md`（学会了 / 卡点 / 下一步），末尾追加 `## 笔记`：按 `(lesson, ts)` 排序，每条 `- [0001] “<quote 40 字>” → <note 80 字>`（quote 空则省略引号段），无笔记写 `- 暂无。`；笔记 JSON 坏掉时同 `notes` 命令 exit 2。
 - **用户怎么到达**：`syllab review <工作区>`。
-- **怎么驱动验证**：在临时 `init` 工作区跑，exit 0 且生成 `review.md`。
-- **哪里常骗人**：会在工作区写文件，别对 `examples/c51-course` 跑。
+- **怎么驱动验证**：在临时 `init` 工作区跑，exit 0 且生成 `review.md`；写入笔记后 `## 笔记` 与截断文案都要在；`tests/test_notes_cli.py` 覆盖截断、空态、排序与坏文件。
+- **哪里常骗人**：会在工作区写文件，别对 `examples/c51-course` 跑；`## 笔记` 在文末，旧断言只查前三节时容易漏看。
 
 ## status
 
@@ -61,10 +68,10 @@
 
 ## export
 
-- **有什么**：把工作区导出成静态课程站 `<工作区>/site/`（index.html + lessons/）。
+- **有什么**：把工作区导出成静态课程站 `<工作区>/site/`（index.html + lessons/ + review.html）；`review.html` 读 `<工作区>/review.md` 做最小渲染（`#` / `##` / `-` / 段落，HTML 转义），顶部「← 返回首页」，缺文件时显示「还没有 review.md，先运行 syllab review」；首页加「复习清单」链接；不复制 `.notes/` 原文。
 - **用户怎么到达**：`syllab export <工作区>`。
-- **怎么驱动验证**：在临时 `init` 工作区跑，exit 0，`site/index.html` 存在，`site/lessons/` 至少 3 个 html。
-- **哪里常骗人**：写的是工作区 `site/`，不是仓库 `docs/`；`docs/` 的落地页是手维护的。
+- **怎么驱动验证**：在临时 `init` 工作区跑，exit 0，`site/index.html` 存在，`site/lessons/` 至少 3 个 html，`site/review.html` 存在；S3 第 7 步断言两条笔记文字在 review.html 里、index.html 含 `review.html`。
+- **哪里常骗人**：写的是工作区 `site/`，不是仓库 `docs/`；`docs/` 的落地页是手维护的；没跑 `review` 时 review.html 只是提示页，不是 bug。
 
 ## 演示站（docs/index.html）
 
@@ -75,7 +82,7 @@
 
 ## 课节模板（src/syllab/templates/course/）
 
-- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary。
+- **有什么**：init 复制到新工作区的模板：3 课示例（含故意留错的 0002）、`lesson.css` / `notes-panel.*` / `quiz.js`、syllabus、MISSION、RESOURCES、glossary；`notes-panel.js` 保存时 `POST /api/notes`，失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」，队列非空可「导出 JSONL」。
 - **用户怎么到达**：`syllab init`，或直接看 `examples/c51-course`（真实样例）。
 - **怎么驱动验证**：`init` 到临时目录 → `check` 应得 4 个错误；`export` 后打开 `site/` 看渲染。
 - **哪里常骗人**：模板与 `examples/c51-course` 是两套样式（模板用 `quiz.js`，示例用 `lesson.js`），改一个不会自动同步另一个。

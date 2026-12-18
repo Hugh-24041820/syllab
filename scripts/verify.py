@@ -30,6 +30,7 @@ COMMANDS = [
     "notes",
     "review",
     "import",
+    "serve",
 ]
 IMPORT_HEADER = ["资料", "类型", "来源", "转换工具+版本", "状态", "用途", "SHA-256"]
 IMPORT_STATUSES = {"已转换", "待处理", "需 OCR"}
@@ -103,7 +104,7 @@ def main() -> int:
     steps: list[Step] = []
 
     # 1. CLI 入口与命令表
-    step, out = check("help 列出 9 个命令", ["--help"], 0, COMMANDS)
+    step, out = check("help 列出 10 个命令", ["--help"], 0, COMMANDS)
     steps.append(step)
 
     # 2. 单元测试
@@ -374,7 +375,21 @@ def main() -> int:
             )
         )
 
-    # 11. 落地页与演示素材存在
+    # 11. S3 笔记闭环：serve + 落盘 + 汇总 + review + export + 幂等导入
+    proc = run([python, "scripts/s3_scenario.py"])
+    out = proc.stdout + proc.stderr
+    steps.append(
+        Step(
+            "S3 笔记闭环 8/8",
+            "python scripts/s3_scenario.py",
+            proc.returncode,
+            proc.returncode == 0 and "S3 通过 8/8" in out,
+            "exit 0，输出「S3 通过 8/8」",
+            tail(out, 8),
+        )
+    )
+
+    # 12. 落地页与演示素材存在
     pages = ROOT / "docs" / "index.html"
     assets = [
         ROOT / "docs" / "assets" / name for name in ("poster.png", "lesson.png", "status.png")

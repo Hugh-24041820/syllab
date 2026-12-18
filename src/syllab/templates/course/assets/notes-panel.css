@@ -96,8 +96,7 @@
   font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
   resize: vertical;
 }
-.notes-drawer .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.notes-drawer button {
+.notes-drawer .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }.notes-drawer button {
   border: 1px solid var(--note-border);
   background: var(--note-paper);
   color: var(--note-ink);
@@ -113,6 +112,41 @@
   color: #F4F7F1;
 }
 .notes-drawer button.primary:hover { background: #0F3E2F; }
+.notes-status {
+  margin: 8px 0 0;
+  padding: 6px 9px;
+  border-left: 3px solid var(--note-gold);
+  background: var(--note-panel);
+  color: var(--note-ink-2);
+  font: 12px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+}
+.notes-queue {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--note-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.notes-queue .notes-queue-count {
+  flex: 1 1 auto;
+  color: var(--note-ink-2);
+  font: 12px/1.4 "Microsoft YaHei", system-ui, sans-serif;
+}
+.notes-queue .notes-queue-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--note-ink-2);
+  font: 11px/1.55 "Microsoft YaHei", system-ui, sans-serif;
+}
+.notes-queue code {
+  background: var(--note-panel);
+  border: 1px solid var(--note-line);
+  border-radius: 2px;
+  padding: 1px 4px;
+  font: 11px/1.4 Consolas, "Courier New", monospace;
+}
 @media print {
   .notes-orb, .notes-drawer { display: none !important; }
 }

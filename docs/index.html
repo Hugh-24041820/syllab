@@ -281,8 +281,8 @@ footer .mono{font-size:11px;letter-spacing:.06em}
     <dl class="stats">
       <div class="stat">
         <dt>命令</dt>
-        <dd>9 <small>个</small></dd>
-        <p>init / import / plan / check / status / export / lesson / notes / review，在模板工作区全部跑通。</p>
+        <dd>10 <small>个</small></dd>
+        <p>init / import / plan / lesson / check / serve / notes / review / status / export，在模板工作区全部跑通。</p>
       </div>
       <div class="stat">
         <dt>check 规则</dt>
@@ -409,10 +409,12 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       <div class="step"><span class="pin"><i>2</i>PIN 02</span><code>syllab plan</code><p>按依赖顺序排课，标出前置，不按老师讲到哪。</p></div>
       <div class="step"><span class="pin"><i>3</i>PIN 03</span><code>syllab lesson</code><p>输出某一课的生成提示词与验收标准，不写文件。</p></div>
       <div class="step"><span class="pin"><i>4</i>PIN 04</span><code>syllab check</code><p>五条规则逐课检查，有错误就以退出码 1 结束。</p></div>
-      <div class="step"><span class="pin"><i>5</i>PIN 05</span><code>syllab notes</code><p>按课号汇总笔记服务写入的 <code>.notes/*.jsonl</code>。</p></div>
-      <div class="step"><span class="pin"><i>6</i>PIN 06</span><code>syllab review</code><p>把学习记录汇总成复习清单：学会了 / 卡点 / 下一步。</p></div>
-      <div class="step"><span class="pin"><i>7</i>PIN 07</span><code>syllab status</code><p>一屏学习台：进度条、下一课、最近记录。</p></div>
-      <div class="step"><span class="pin"><i>8</i>PIN 08</span><code>syllab export</code><p>导出可分享的静态课程站，普通文件，随便带走。</p></div>
+      <div class="step"><span class="pin"><i>5</i>PIN 05</span><code>syllab import</code><p>资料进 raw、产物进 md，登记 RESOURCES.md，重复跑幂等。</p></div>
+      <div class="step"><span class="pin"><i>6</i>PIN 06</span><code>syllab serve</code><p>起本地笔记服务，课节页保存直接写 <code>.notes/*.jsonl</code>。</p></div>
+      <div class="step"><span class="pin"><i>7</i>PIN 07</span><code>syllab notes</code><p>按课号汇总笔记；连不上时导出队列，用 <code>notes import</code> 合并。</p></div>
+      <div class="step"><span class="pin"><i>8</i>PIN 08</span><code>syllab review</code><p>把学习记录与笔记汇总成复习清单：学会了 / 卡点 / 下一步 / 笔记。</p></div>
+      <div class="step"><span class="pin"><i>9</i>PIN 09</span><code>syllab status</code><p>一屏学习台：进度条、下一课、最近记录。</p></div>
+      <div class="step"><span class="pin"><i>10</i>PIN 10</span><code>syllab export</code><p>导出可分享的静态课程站（含复习页），普通文件，随便带走。</p></div>
     </div>
   </section>
 
@@ -458,7 +460,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       <div class="box">
         <h3>已验证<span class="tag">VERIFIED</span></h3>
         <ul>
-          <li><b>9 个命令</b>在模板工作区全部跑通，含 <code>export</code> 生成静态站与 <code>import</code> 资料摄取。</li>
+          <li><b>10 个命令</b>在模板工作区全部跑通，含 <code>serve</code> 本地笔记服务、<code>export</code> 静态站与 <code>import</code> 资料摄取。</li>
           <li><b>check</b>：坏课 4 个错误、退出码 1；修好全绿、退出码 0。</li>
           <li><b>课节模板 v2</b>：结构、公式盒、自测、打印 A4、390px 不横向滚动。</li>
         </ul>
@@ -467,7 +469,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         <h3>还没做<span class="tag">NOT YET</span></h3>
         <ul>
           <li><b>不接 LLM API</b>：<code>lesson</code> 只打印提示词，内容由 agent 生成。</li>
-          <li><b>笔记落盘</b>依赖本地笔记服务；模板里只有浏览器队列。</li>
+          <li><b>setup / doctor</b>（P1-3）还没做；笔记编辑 / 删除与云同步不在 P1。</li>
           <li><b>规则包</b>目前只有通用五条，还没按课程扩展。</li>
         </ul>
       </div>

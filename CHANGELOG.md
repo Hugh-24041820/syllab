@@ -6,6 +6,13 @@
 
 ### Added
 
+- `syllab serve [--workspace <工作区>] [--host 127.0.0.1] [--port 8765]`：本地笔记服务（只绑 loopback，端口占用中文报错 exit 2），静态托管 `<工作区>/lessons/`、`assets/` 并暴露 `/api/health`、`/api/notes`。
+- `syllab notes import <文件.jsonl> [--workspace <工作区>] [--json]`：逐行读离线队列，坏行跳过并记 `第 N 行：原因`，合法行整批并入 `.notes/*.jsonl`（补 `v:2` / `id` / `source:"page"` / `synced:true`，缺课号按文件名前缀补），按 id 与内容指纹幂等去重；退出码 0/1/2。
+- `syllab review` 末尾追加 `## 笔记`：按 `(lesson, ts)` 排序，`- [0001] “<quote 40 字>” → <note 80 字>`，无笔记写 `- 暂无。`。
+- `syllab export` 新增 `site/review.html`（最小 Markdown 渲染 + HTML 转义 + 「← 返回首页」），首页加「复习清单」链接；不复制 `.notes/` 原文。
+- 页面 `notes-panel.js`：保存组装 schema v2 笔记并 `POST /api/notes`；失败进 `localStorage["syllab.notes.queue"]` 并提示「已暂存本机（未同步）」；载入自动 flush；队列非空时可「导出 JSONL」（`syllab-notes-<YYYYMMDD-HHmm>.jsonl`）。
+- `tests/test_notes_cli.py`：覆盖 `notes import`（合法 / 重复 / 非法行 / 坏 JSON / 补 id / 文件名补课号 / exit 0-1-2 / `--json`）、`notes --json` 兼容、`review` 笔记节（截断、空态、排序、坏文件 exit 2）、`export` 的 `review.html`（内容、链接、转义、缺文件提示）与 `serve` 非 loopback 校验。
+- `scripts/verify.py` 增补 S3 断言（`scripts/s3_scenario.py` exit 0 且输出「S3 通过 8/8」），断言 18 → 19 条，`--help` 命令数 9 → 10。
 - `syllab import <输入>... [--workspace <工作区>] [--offline] [--json]`：原件进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容存 `<stem>.<sha8><suffix>`，旧行 `待处理` / `需 OCR` 时同名修复），转换产物进 `resources/md/`（默认 `<stem>.md`，同 stem 不同扩展名冲突时 `<stem>.<ext>.md` / `<stem>.<sha8>.md`；首行溯源注释），`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（同一 SHA-256 只一行）；重复运行幂等、坏文件不中断、输入含工作区受管路径时跳过（过滤后为空 exit 2）、`--offline` 下扫描 PDF 不跑 OCR 直接 `需 OCR`、退出码 0/1/2、临时文件 + `os.replace` 原子写与 `RESOURCES.md.lock`。
 - `init` 模板新增 `resources/raw/.gitkeep`、`resources/md/.gitkeep`，`RESOURCES.md` 标题下加 `> schema: 2`，文末加 `## 导入资料` 7 列表头。
 - `tests/test_import.py`：覆盖探测路由、幂等重跑、坏文件不中断、RESOURCES 行完整与用途保留、同名不同内容与同名修复（`待处理` / `需 OCR`）、SHA-256 全局去重（跨文件名与单批）、md 名冲突（`<stem>.<ext>.md` / `<stem>.<sha8>.md` / `--json` 的 `md` 字段）、受管路径跳过与空输入 exit 2、`--offline` 屏蔽 MinerU、`--json`、锁超时与用法错误。
@@ -17,11 +24,14 @@
 
 ### Changed
 
+- `syllab notes` 新增 `import` 分派与 `--workspace` 选项，同时保留 `syllab notes <工作区> --json` 旧写法（`--json` 放在位置参数后仍生效）。
+- 落地页与 README 命令计数 9 → 10；README「笔记不落盘到 CLI」的限制改写为现状（起 `serve` 直接落盘，`file://` 走队列 + `notes import`）。
 - `scanned.pdf` fixture 改为位图化的中英两行文字，MinerU OCR 可识别出正文；`docs/import.md` §4 补充 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 等环境变量示例；`RESOURCES.md` 导入表分隔行与模板统一为 `|---|---|...|`。
 - 落地页命令计数对齐为 9 个命令；`pytest` 的 antiword 用例在配置 `SYLLAB_ANTIWORD` 后可运行（中文输出在 Windows antiword 下会变 `?`，断言只校验英文行）。
 
 ### Fixed
 
+- 页面笔记面板连不上本地服务时不再无提示：保存失败会把笔记推进队列并显示「已暂存本机（未同步）」，抽屉底部给出队列条数与「导出 JSONL」入口，下次载入自动 flush。
 - `--offline` 真正屏蔽 MinerU：`importers.convert(path, *, offline=False)` 与 `pdf.convert` 透传 `offline`，无文本层的扫描 PDF 直接 `需 OCR`（reason 写明 `--offline` 跳过 OCR），不查找也不执行 MinerU。
 - `syllab import` 跳过工作区受管路径（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`），过滤后为空时打印「没有可导入的文件」并 exit 2，输入工作区本身不再把工程文件导进 `resources/raw/`。
 - md 名冲突按 `docs/import.md` §2 解决：先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`；`--json` 的 `md` 字段给实际相对路径，同一 source 重跑沿用原名。

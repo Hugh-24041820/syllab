@@ -36,7 +36,8 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 | `plan` | 按依赖顺序列出课节与前置，支持 `--json` | 可运行 |
 | `lesson` | 输出一课的生成提示词与验收标准，不写文件 | 可运行 |
 | `check` | 五条确定性规则 + 一条提醒，不调用模型 | 可运行 |
-| `notes` | 按课号汇总 `.notes/*.jsonl`（不存在时回退 `notes/`），支持 `--json` | 可运行 |
+| `notes` | 按课号汇总 `.notes/*.jsonl`（不存在时回退 `notes/`），支持 `--json`；`notes import <文件.jsonl>` 合并页面离线队列 | 可运行 |
+| `serve` | 本地笔记服务：静态托管课节页 + `/api/notes` 直接写 `.notes/*.jsonl`（只绑 127.0.0.1） | 可运行 |
 | `review` | 按「学会了 / 卡点 / 下一步」生成 `review.md` | 可运行 |
 | `status` | 一屏学习台：进度、下一课、最近记录 | 可运行 |
 | `export` | 导出静态课程站到 `<工作区>/site/` | 可运行 |
@@ -45,7 +46,7 @@ v0.1 里占位的 `plan` / `lesson` / `notes` / `review` 已全部实现，v2 �
 
 `syllab import <文件或目录> --workspace <工作区>`：原件按字节复制进 `resources/raw/`（SHA-256 全局唯一作幂等键：同内容不同文件名跳过并提示已登记来源；同名不同内容默认存 `<stem>.<sha8><suffix>`、不改旧文件，旧行状态是 `待处理` / `需 OCR` 时走同名修复——旧原件归档为 `<stem>.<旧sha8><ext>`、新原件用原名、原地更新旧行）；转换产物写 `resources/md/<stem>.md`（同 stem 不同扩展名冲突时先到者占 `<stem>.md`，冲突者写 `<stem>.<ext>.md`，仍冲突用 `<stem>.<sha8>.md`），首行是 `<!-- syllab:import ... -->` 溯源注释；`RESOURCES.md` 维护 schema 2 的 `## 导入资料` 7 列表（资料｜类型｜来源｜转换工具+版本｜状态｜用途｜SHA-256），同一 SHA-256 只登记一行。输入里属于工作区受管路径的文件（`resources/`、`lessons/`、`assets/`、`records/`、`reference/`、`notes/`、`.notes/`、`site/`、`.git/` 与根目录 `MISSION.md`、`syllabus.md`、`RESOURCES.md`、`review.md`、`AGENTS.md`）会被跳过，过滤后没有可导入文件时退出码 2。重复运行幂等，坏文件不中断整批并标「待处理」；缺 MinerU 的扫描 PDF 标「需 OCR」，缺 antiword 的旧 `.doc` 标「待处理」，都不会自动安装工具；`--offline` 下扫描 PDF 不调用 MinerU、直接标「需 OCR」。
 
-验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
+验证来源：`--help` / `check` / `plan` / `notes` / `status` / `init` / `lesson` / `review` / `export` / `import` / `serve` 均已实跑；`init` 的模板工作区含故意留错的 `0002` 课，`check` 会报 4 个错误，属于演示设计。
 
 ## check 的五条规则
 
@@ -113,15 +114,15 @@ $ uv run syllab check examples/c51-course
 
 ## 现在做到哪
 
-- 9 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」。
+- 10 个命令全部可运行；`check` 对坏样例报 4 个错误、退出码 1，对好样例 0 错误 0 提醒、退出码 0；`import` 支持 PDF/PPTX/DOCX/DOC/MD/HTML/TXT，配好 `SYLLAB_MINERU` / `SYLLAB_ANTIWORD` 后扫描 PDF（MinerU 3.4.5）与旧 `.doc`（antiword 0.37）实测转换通过；缺工具时分别标「需 OCR」/「待处理」。
 - 真实 C51 三课 + 一份坏样例；课节模板 v2（结论先行、图先于式、公式盒、练习、现象→根因→修法、来源、打印样式），`init` 模板含 `resources/raw/`、`resources/md/` 与 `RESOURCES.md` schema 2。
 - 工程化：`uv` 锁文件、ruff、pytest-cov、pre-commit、GitHub Actions CI（ruff + format check + pytest）。
-- 测试：`uv run pytest -q` 79 passed（本机 PATH 有 antiword 或配置 `SYLLAB_ANTIWORD` 后；未配时 1 例跳过，78 passed），覆盖率 81%；`just verify` 18/18 通过（2026-12-18，含 MinerU OCR 实测）。
+- 测试：`uv run pytest -q` 157 例（本机没有 antiword 时 156 passed、1 例跳过），覆盖率 83%；`just verify` 19/19 通过（2026-12-18，含 MinerU OCR 实测与 S3 笔记闭环）。
 
 ## 限制
 
 - **不接 LLM API**：`lesson` 只打印提示词，内容由 agent 写；`check` 不调用模型。
-- **笔记不落盘到 CLI**：课节页的笔记面板存在浏览器 localStorage；`syllab notes` 读 `.notes/*.jsonl`，页面笔记不会自动汇总过来。
+- **笔记落盘要起本地服务**：课节页保存时 POST `/api/notes`，`syllab serve` 写 `.notes/*.jsonl`（与 CLI 同一份）；没起服务或用 `file://` 直接打开时，笔记先暂存浏览器 localStorage 队列（最多 200 条），可「导出 JSONL」后 `syllab notes import <文件>` 合并。`syllab notes` 只统计已落盘的行。
 - **只有一门样例**：目前只有 C51 三课；五条规则是通用的，还没按课程扩展。R3 只判断有没有 `.quiz` 块，不判题量与答案分布。
 - **模板与示例是两套课节样式**：`src/syllab/templates/course` 用 `lesson.css + quiz.js`；`examples/c51-course` 用 `lesson.css + lesson.js`。示例课程尚未套用模板 v2。
 - **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；v2 不排演示视频。

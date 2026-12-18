@@ -6,8 +6,10 @@ import json
 import os
 import re
 import shutil
+import socket
 import time
 from datetime import datetime
+from html import escape as html_escape
 from pathlib import Path
 
 import typer
@@ -17,6 +19,8 @@ from rich.table import Table
 from rich.text import Text
 
 from . import importers
+from .notes_store import merge_notes, normalize_note, read_notes
+from .server import run_server
 
 app = typer.Typer(
     help="课谱 Syllab — 把 AI 家教变成可检查、可复习的学习工程",
@@ -146,6 +150,36 @@ def _count_notes(workspace: Path) -> int:
     return sum(
         1 for path in _note_files(workspace) for line in _read(path).splitlines() if line.strip()
     )
+
+
+def _truncate(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _render_review_markdown(text: str) -> str:
+    """把 review.md 最小渲染成 HTML：`#` h1、`##` h2、`-` li、其余段落。"""
+    blocks: list[str] = []
+    in_list = False
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip()
+        if line.startswith("- "):
+            if not in_list:
+                blocks.append("<ul>")
+                in_list = True
+            blocks.append(f"<li>{html_escape(line[2:].strip())}</li>")
+            continue
+        if in_list:
+            blocks.append("</ul>")
+            in_list = False
+        if line.startswith("## "):
+            blocks.append(f"<h2>{html_escape(line[3:].strip())}</h2>")
+        elif line.startswith("# "):
+            blocks.append(f"<h1>{html_escape(line[2:].strip())}</h1>")
+        elif line.strip():
+            blocks.append(f"<p>{html_escape(line.strip())}</p>")
+    if in_list:
+        blocks.append("</ul>")
+    return "\n".join(blocks)
 
 
 def _glossary_terms(workspace: Path, number: str) -> list[str]:
@@ -854,8 +888,9 @@ def export(
         if m:
             title = re.sub(r"\s+", " ", m.group(1)).strip()
         items.append(f'<li><a href="lessons/{p.name}">{title}</a></li>')
+    items.append('<li><a href="review.html">复习清单 · 笔记与卡点</a></li>')
 
-    html = f"""<!doctype html>
+    index_html = f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>课谱 · {ws.name}</title>
@@ -877,7 +912,37 @@ footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
 <ul>{"".join(items)}</ul>
 <footer>由 <code>syllab export</code> 生成 · {len(lessons)} 课</footer>
 </main></html>"""
-    (target / "index.html").write_text(html, encoding="utf-8")
+    (target / "index.html").write_text(index_html, encoding="utf-8")
+
+    review_md = ws / "review.md"
+    if review_md.is_file():
+        review_body = _render_review_markdown(_read(review_md))
+    else:
+        review_body = "<p>还没有 review.md，先运行 <code>syllab review</code>。</p>"
+    review_page = f"""<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复习清单 · {ws.name}</title>
+<style>
+:root {{ color-scheme: dark; }}
+body {{ margin:0; font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:#0b1020; color:#e8eefc; }}
+main {{ max-width:860px; margin:0 auto; padding:40px 24px 80px; }}
+a.back {{ color:#9fb0d0; text-decoration:none; font-size:14px; }}
+a.back:hover {{ color:#e8eefc; }}
+h1 {{ font-size:32px; margin:24px 0 16px; }}
+h2 {{ font-size:20px; margin:32px 0 12px; color:#c9d6ee; }}
+p {{ color:#c3cee4; line-height:1.7; }}
+ul {{ padding-left:22px; }}
+li {{ margin:8px 0; line-height:1.7; color:#dbe4f5; }}
+code {{ background:#141b32; padding:2px 6px; border-radius:4px; }}
+footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
+</style>
+<main>
+<a class="back" href="./index.html">← 返回首页</a>
+{review_body}
+<footer>由 <code>syllab export</code> 生成 · 笔记原文不随站点导出</footer>
+</main></html>"""
+    (target / "review.html").write_text(review_page, encoding="utf-8")
     console.print(
         Panel(
             f"已导出：[bold]{target}[/bold]\n打开 {target / 'index.html'}",
@@ -885,6 +950,44 @@ footer {{ color:#6f7f9f; margin-top:40px; font-size:13px; }}
             border_style="green",
         )
     )
+
+
+def _port_in_use(host: str, port: int) -> bool:
+    """探测端口是否已有服务在听。
+
+    `server.py` 的 HTTPServer 开了 `allow_reuse_address`，Windows 下允许两个进程
+    绑同一端口、不会抛 OSError；先 connect 探一次，保证端口被占用时能按规格报错。
+    """
+    if port <= 0:
+        return False
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as probe:
+        probe.settimeout(0.2)
+        try:
+            return probe.connect_ex((host, port)) == 0
+        except OSError:
+            return False
+
+
+@app.command()
+def serve(
+    workspace: Path = typer.Option(Path("."), "--workspace", help="课程工作区"),
+    host: str = typer.Option("127.0.0.1", "--host", help="监听地址（只允许本机）"),
+    port: int = typer.Option(8765, "--port", help="监听端口"),
+) -> None:
+    """启动本地笔记服务：课节页直接写 .notes/*.jsonl。"""
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        console.print("[red]只允许本机地址：[/red]--host 用 127.0.0.1 / localhost / ::1。")
+        raise typer.Exit(2)
+    ws = _resolve_workspace(workspace)
+    if _port_in_use(host, port):
+        console.print(f"[red]端口 {port} 已被占用：[/red]换一个端口重试：--port {port + 1}")
+        raise typer.Exit(2)
+    try:
+        run_server(ws, host, port)
+    except OSError as exc:
+        console.print(f"[red]端口 {port} 无法监听：[/red]{exc}\n换一个端口重试：--port {port + 1}")
+        raise typer.Exit(2) from exc
 
 
 @app.command()
@@ -941,11 +1044,23 @@ def lesson(
 
 @app.command()
 def notes(
-    workspace: Path = typer.Argument(Path("."), help="课程工作区"),
+    target: list[str] = typer.Argument(None, help="课程工作区；或 import <文件.jsonl>"),
     json_output: bool = typer.Option(False, "--json", help="输出 JSON"),
+    workspace: Path = typer.Option(Path("."), "--workspace", help="课程工作区（notes import 用）"),
 ) -> None:
-    """按课号汇总笔记服务写入的 .notes/*.jsonl。"""
-    ws = _resolve_workspace(workspace)
+    """按课号汇总笔记；`syllab notes import <文件.jsonl>` 合并离线队列。"""
+    args = list(target or [])
+    if args and args[0] == "import":
+        if len(args) != 2:
+            typer.echo("用法：syllab notes import <文件.jsonl> [--workspace <工作区>] [--json]")
+            raise typer.Exit(2)
+        _notes_import(Path(args[1]), workspace, json_output)
+        return
+    if len(args) > 1:
+        typer.echo("用法：syllab notes [工作区] [--json]")
+        raise typer.Exit(2)
+
+    ws = _resolve_workspace(Path(args[0]) if args else workspace)
     files = _note_files(ws)
     counts: dict[str, int] = {}
     for path in files:
@@ -999,6 +1114,64 @@ def notes(
     console.print(f"共 {sum(counts.values())} 条笔记。")
 
 
+def _notes_import(file: Path, workspace: Path, json_output: bool) -> None:
+    """`syllab notes import`：逐行校验离线队列，合法的整批合并进 .notes/*.jsonl。"""
+    source = file.expanduser()
+    if not source.is_file():
+        typer.echo(f"文件不存在：{file}")
+        raise typer.Exit(2)
+    try:
+        text = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        typer.echo(f"无法读取文件：{file}（{exc}）")
+        raise typer.Exit(2) from exc
+    ws = _resolve_workspace(workspace)
+
+    valid: list[dict[str, object]] = []
+    errors: list[str] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError:
+            errors.append(f"第 {line_number} 行：不是合法 JSON")
+            continue
+        if not isinstance(raw, dict):
+            errors.append(f"第 {line_number} 行：不是 JSON 对象")
+            continue
+        try:
+            valid.append(normalize_note(raw, source.name))
+        except ValueError as exc:
+            errors.append(f"第 {line_number} 行：{exc}")
+
+    try:
+        outcome = merge_notes(ws, valid, filename_prefix=source.name)
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(2) from exc
+    except OSError as exc:
+        console.print(f"[red]写入笔记失败：[/red]{exc}")
+        raise typer.Exit(2) from exc
+
+    saved = int(outcome["saved"])
+    duplicate = int(outcome["skipped"])
+    skipped = duplicate + len(errors)
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {"saved": saved, "skipped": skipped, "duplicate": duplicate, "errors": errors},
+                ensure_ascii=False,
+            )
+        )
+    else:
+        typer.echo(f"已导入 {saved} 条，跳过 {skipped} 条（重复 {duplicate} 条）")
+        for error in errors:
+            typer.echo(error)
+    if errors:
+        raise typer.Exit(1)
+
+
 @app.command()
 def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) -> None:
     """按“学会了 / 卡点 / 下一步”生成复习清单。"""
@@ -1019,6 +1192,26 @@ def review(workspace: Path = typer.Argument(Path("."), help="课程工作区")) 
         lines.append(f"## {category}")
         lines.extend(items or ["- 暂无。"])
         lines.append("")
+
+    lines.append("## 笔记")
+    try:
+        note_rows = read_notes(ws)
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(2) from exc
+    if not note_rows:
+        lines.append("- 暂无。")
+    else:
+        for row in note_rows:
+            lesson_label = str(row.get("lesson") or "").strip()
+            quote = str(row.get("quote") or "").strip()
+            body = str(row.get("note") or "").strip()
+            entry = f"- [{lesson_label}]"
+            if quote:
+                entry += f" “{_truncate(quote, 40)}”"
+            entry += f" → {_truncate(body, 80)}"
+            lines.append(entry)
+    lines.append("")
 
     out = ws / "review.md"
     try:
