@@ -190,7 +190,7 @@ $ uv run syllab check examples/c51-course
 - **笔记落盘要起本地服务**：课节页保存时 POST `/api/notes`，`syllab serve` 写 `.notes/*.jsonl`（与 CLI 同一份）；没起服务或用 `file://` 直接打开时，笔记先暂存浏览器 localStorage 队列（最多 200 条），可「导出 JSONL」后 `syllab notes import <文件>` 合并。`syllab notes` 只统计已落盘的行。
 - **只有一门样例**：目前只有 C51 三课；五条规则是通用的，还没按课程扩展。R3 只判断有没有 `.quiz` 块，不判题量与答案分布。
 - **模板与示例是两套课节样式**：`src/syllab/templates/course` 用 `lesson.css + quiz.js`；`examples/c51-course` 用 `lesson.css + lesson.js`。示例课程尚未套用模板 v2。
-- **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；v2 不排演示视频。
+- **演示站已更新**：落地页已换真实 C51 截图与 before/after 终端图；60 秒演示视频见落地页 `#video` 区块（2026-12-19 更新 v2：s11 换 `handoff`/`mcp`、s12 补落款）。
 - **页面动画是教学模型**：扫描、串口时序不是电气仿真，未做实验台实测；打印样式只验到 A4 页数，未做视觉核对。
 - **交接包是本地文件**：`syllab handoff` 生成 `<工作区>/handoff.md`（普通 Markdown，≤ 4000 字），不进 `export` 静态站；内容含学习记录与笔记，分享前自行脱敏；不做 `--check` 与自动刷新，需要最新时重跑。
 - **MCP 只做 stdio**：`syllab mcp` 不提供 SSE/HTTP、prompts 与 sampling；tools 只等价现有只读命令（`syllab_handoff` 走 `--stdout` 不写盘），resources 只列固定 4 个文件且存在才列；不写任何工作区文件。
