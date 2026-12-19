@@ -1,0 +1,17 @@
+{
+  "name": "syllab-quickstart",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11-bookworm",
+  "postCreateCommand": "pip install --disable-pip-version-check -e '.[import]'",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "课谱学习站（syllab serve）",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": []
+    }
+  }
+}

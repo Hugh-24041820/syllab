@@ -204,6 +204,27 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   body{background:#fff}
   section{padding:18px 0}
 }
+
+/* ---------- 快速上手（零基础） ---------- */
+#start .qs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px}
+.qs-card{border:1px solid var(--line-strong);background:var(--panel);padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}
+.qs-card h3{font-size:17px;letter-spacing:.01em}
+.qs-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--mark);text-transform:uppercase}
+.qs-card p{color:var(--ink-2);font-size:14.5px}
+.qs-card .btn{align-self:flex-start}
+.qs-code{position:relative;background:var(--code-bg);border-left:3px solid var(--gold);margin:26px 0 2px}
+.qs-code pre{margin:0;padding:12px 16px;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--code-ink);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+.qs-code .copy{position:absolute;top:-24px;right:0;font-family:var(--mono);font-size:11px;line-height:1.4;padding:3px 10px;border:1px solid var(--line-strong);border-radius:3px;background:var(--paper);color:var(--seal);cursor:pointer}
+.qs-code .copy:hover{background:var(--panel-2);border-color:var(--seal)}
+.qs-code .copy.ok{border-color:var(--ok);color:#fff;background:var(--ok)}
+.qs-note{font-size:13.5px;color:var(--ink-2)}
+.qs-steps{margin:14px 0 0;padding:14px 18px;border:1px dashed var(--line-strong);background:var(--paper)}
+.qs-steps b{color:var(--seal)}
+.qs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:4px}
+.qs details{margin-top:10px}
+.qs details summary{cursor:pointer;color:var(--seal);font-size:14px;font-weight:600}
+@media (max-width:860px){.qs-row{grid-template-columns:1fr}}
+@media (max-width:640px){.qs-code pre{font-size:12px;white-space:pre-wrap;word-break:break-all}}
 </style>
 </head>
 <body>
@@ -216,6 +237,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       课谱 <small>SYLLAB</small>
     </a>
     <nav class="nav">
+      <a href="#start">快速上手</a>
       <a href="#video">宣传片</a>
       <a href="#evidence">证据</a>
       <a href="#rules">check 规则</a>
@@ -235,11 +257,12 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       <h1>把 AI 讲的一门课，变成<em>能检查</em>的学习工程。</h1>
       <p class="lead">课谱给「用 AI 学工科课程」的人一个课程工作区：<b>CLI 管状态，AI 管内容，HTML 管呈现</b>。教学规范不写在 README 里，而是写成会报错的命令。</p>
       <div class="cmd">
-        <div class="line"><span class="p">$</span> uv run syllab check examples/c51-course</div>
-        <div class="note">坏课会逐条报错并以退出码 1 结束；修好之后全绿、退出码 0。check 是确定性检查，不调用模型。</div>
+        <div class="line"><span class="p">$</span> syllab serve --workspace c51-course</div>
+        <div class="note">装好后一条命令起本地服务：浏览器打开 http://127.0.0.1:8765/ 就是 3 课 + 划词记笔记。没碰过命令行？下面「快速上手」两块命令，整块复制粘贴就行。</div>
       </div>
       <div class="actions">
-        <a class="btn primary" href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">查看仓库</a>
+        <a class="btn primary" href="#start">5 分钟快速上手</a>
+        <a class="btn" href="https://github.com/Hugh-24041820/syllab" target="_blank" rel="noreferrer">查看仓库</a>
         <a class="btn" href="#evidence">先看实测证据</a>
         <a class="btn" href="#rules">五条规则</a>
       </div>
@@ -250,6 +273,69 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       </a>
       <figcaption><b>课节页：</b>真实 C51 第 0001 课：结论先行、时间轴、公式盒、自测、现象→根因→修法、来源。</figcaption>
     </figure>
+  </section>
+
+  <section id="start" class="qs">
+    <div class="sec-head">
+      <div>
+        <span class="no">00 · 快速上手（零基础）</span>
+        <h2>没碰过命令行？整块复制粘贴，5 分钟在浏览器里看到课</h2>
+      </div>
+      <p>不需要会编程、不用自己配 Python 环境：下面两处命令按顺序<b>整块</b>复制到终端里粘贴，最后浏览器打开 <code>http://127.0.0.1:8765/</code> 就能看到课谱生成的课程页。每一步会看到什么、出错怎么办，写在 <a href="https://github.com/Hugh-24041820/syllab/blob/main/docs/quickstart.md" target="_blank" rel="noreferrer">零基础教程 docs/quickstart.md</a>。</p>
+    </div>
+
+    <div class="qs-row">
+      <div class="qs-card">
+        <span class="qs-kicker">ROUTE A · 什么也不装</span>
+        <h3>在线看效果 / 云环境免搭建</h3>
+        <p>先看在线演示：本页的截图与 60 秒视频就是真实产物。想亲手跑又不想在自己电脑上装东西：点下面按钮用浏览器里的 VS Code 打开（GitHub Codespaces，已装好课谱，首次约 1–2 分钟建环境）。</p>
+        <a class="btn" href="https://codespaces.new/Hugh-24041820/syllab?quickstart=1" target="_blank" rel="noreferrer">打开 GitHub Codespaces ↗</a>
+        <p class="qs-note">进去后在底部「终端」里粘贴右边「第 2 块」那 4 行命令；端口 8765 会自动转发，点「在浏览器中打开」就看到课程页。</p>
+      </div>
+      <div class="qs-card">
+        <span class="qs-kicker">ROUTE B · WINDOWS（POWERSHELL）</span>
+        <h3>本机 5 分钟：两块命令，整块复制</h3>
+        <div class="qs-code">
+          <button class="copy" type="button" data-copy="qs-win1">复制</button>
+          <pre id="qs-win1">powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+Invoke-WebRequest "https://github.com/Hugh-24041820/syllab/archive/refs/heads/main.zip" -OutFile syllab.zip
+Expand-Archive syllab.zip -DestinationPath .
+cd syllab-main
+uv tool install . --with pymupdf --with python-pptx --with python-docx</pre>
+        </div>
+        <p class="qs-note"><b>第 1 块</b>：装课谱 + 拿测试资料（只需做一次）。uv 会顺带管好 Python，不用自己配环境。</p>
+        <div class="qs-code">
+          <button class="copy" type="button" data-copy="qs-win2">复制</button>
+          <pre id="qs-win2">syllab init c51 --path .
+syllab import examples/quickstart-raw --workspace c51-course
+syllab check c51-course
+syllab serve --workspace c51-course</pre>
+        </div>
+        <p class="qs-note"><b>第 2 块</b>：建课 → 导入我们准备好的 5 份资料 → 检查 → 起本地服务。然后浏览器打开 <code>http://127.0.0.1:8765/</code>；<code>Ctrl+C</code> 停止。</p>
+        <details>
+          <summary>macOS / Linux 命令（点开）</summary>
+          <div class="qs-code">
+            <button class="copy" type="button" data-copy="qs-unix">复制</button>
+            <pre id="qs-unix">curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+curl -L "https://github.com/Hugh-24041820/syllab/archive/refs/heads/main.zip" -o syllab.zip &amp;&amp; unzip -q syllab.zip
+cd syllab-main
+uv tool install . --with pymupdf --with python-pptx --with python-docx
+syllab init c51 --path .
+syllab import examples/quickstart-raw --workspace c51-course
+syllab check c51-course
+syllab serve --workspace c51-course</pre>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="qs-steps">
+      <p><b>你会看到：</b><code>init</code> 建出 <code>c51-course/</code>（16 个文件）；<code>import</code> 4 份「已转换」+ 1 份「待处理」（<code>05-残缺下载.pdf</code> 是故意放的坏文件，演示坏文件不中断）；<code>check c51-course</code> 报 <b>4 个错误</b>（模板 0002 故意留的坏样例，演示「规范会报错」）；<code>serve</code> 起服务后浏览器看到 3 课 + 划词记笔记面板。</p>
+      <p style="margin-top:8px"><b>想看修好的全绿 + 导出离线站：</b><code>syllab check examples/c51-course</code>（「全部通过」0 个错误 0 个提醒）→ <code>syllab export examples/c51-course</code> → 双击打开 <code>examples/c51-course/site/index.html</code>（含 <code>review.html</code>，0 CDN，断网可看）。</p>
+      <p class="qs-note" style="margin-top:8px">测试资料在 <code>examples/quickstart-raw/</code>（5 个自造文件：讲义 PDF / 课件 PPTX / 旧课件 DOCX / 课堂速记 MD / 残缺下载 PDF）。卡住了？看 <a href="https://github.com/Hugh-24041820/syllab/blob/main/docs/quickstart.md" target="_blank" rel="noreferrer">docs/quickstart.md 的常见问题</a>（uv/syllab 无法识别、8765 被占、退出码 1…）。</p>
+    </div>
   </section>
 
   <section id="video">
@@ -543,6 +629,39 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !lb.hidden) close();
+  });
+})();
+</script>
+<script>
+(() => {
+  const reset = (btn) => {
+    btn.textContent = btn.dataset.label;
+    btn.classList.remove('ok');
+  };
+  document.querySelectorAll('.qs-code .copy').forEach((btn) => {
+    btn.dataset.label = btn.textContent;
+    btn.addEventListener('click', async () => {
+      const pre = document.getElementById(btn.dataset.copy);
+      if (!pre) return;
+      const text = pre.textContent;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (e) {
+        try {
+          const r = document.createRange();
+          r.selectNodeContents(pre);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(r);
+          ok = document.execCommand('copy');
+        } catch (e2) { ok = false; }
+      }
+      btn.textContent = ok ? '已复制 ✓' : '已选中，按 Ctrl+C';
+      btn.classList.toggle('ok', ok);
+      setTimeout(() => reset(btn), 2200);
+    });
   });
 })();
 </script>

@@ -4,3 +4,7 @@ tests/fixtures/import/*.doc binary
 tests/fixtures/import/*.docx binary
 tests/fixtures/import/*.pptx binary
 tests/fixtures/import/*.png binary
+# 快速上手测试资料里的二进制样例同样不做行尾转换（含 89 字节的故意坏 PDF）
+examples/quickstart-raw/*.pdf binary
+examples/quickstart-raw/*.docx binary
+examples/quickstart-raw/*.pptx binary

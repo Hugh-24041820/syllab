@@ -14,14 +14,69 @@
 - 换一个 AI 就要重讲：笔记、错题、学习记录留在聊天窗口里，带不走。
 - 课件质量靠人肉看：公式残留、缺练习、引用了还没学到的课，没人拦。
 
-## 快速开始
+## 快速上手（零基础 · 复制粘贴，5 分钟在浏览器里看到课程站）
+
+> 没碰过命令行 / 没用过 CLI·TUI？先看零基础版教程 [`docs/quickstart.md`](docs/quickstart.md)：先解释终端是什么、怎么打开、每一步会看到什么、出错怎么办。下面是最短路径。
+
+**🙋 不想在自己电脑上装任何东西（免搭建环境，云里跑）**：点下面的徽章，用浏览器里的 VS Code 打开（GitHub Codespaces，首次约 1–2 分钟建环境，已装好课谱）；在底部终端里直接粘第 2 块那 4 行命令即可，端口 8765 会自动转发，点「在浏览器中打开」就看到课程页。
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Hugh-24041820/syllab?quickstart=1)
+
+### 在自己电脑上跑（Windows · 打开 PowerShell，整块复制粘贴）
+
+**第 1 块 · 装课谱 + 拿测试资料（只需做一次，约 2–3 分钟）**
+`uv` 会自动下载并管理 Python，不用自己装 Python / 配环境变量。
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+Invoke-WebRequest "https://github.com/Hugh-24041820/syllab/archive/refs/heads/main.zip" -OutFile syllab.zip
+Expand-Archive syllab.zip -DestinationPath .
+cd syllab-main
+uv tool install . --with pymupdf --with python-pptx --with python-docx
+```
+
+**第 2 块 · 全流程：建课 → 导入资料 → 检查 → 起本地服务（每次演示都贴这块）**
+
+```powershell
+syllab init c51 --path .
+syllab import examples/quickstart-raw --workspace c51-course
+syllab check c51-course
+syllab serve --workspace c51-course
+```
+
+最后一行会打印 `课谱 · 笔记服务已启动：http://127.0.0.1:8765/` —— **用浏览器打开 <http://127.0.0.1:8765/>**，就是课谱生成的课程页（3 节课 + 划词记笔记面板）；看完在终端按 `Ctrl+C` 停止服务。
+
+### macOS / Linux（打开「终端」，整块复制粘贴）
 
 ```bash
-uv sync --python 3.11 --extra dev
-uv run syllab --help
-uv run syllab init c51                    # 在当前目录生成 ./c51-course
-uv run syllab check examples/c51-course   # 检查仓库里的真实 C51 样例
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+curl -L "https://github.com/Hugh-24041820/syllab/archive/refs/heads/main.zip" -o syllab.zip && unzip -q syllab.zip
+cd syllab-main
+uv tool install . --with pymupdf --with python-pptx --with python-docx
+syllab init c51 --path .
+syllab import examples/quickstart-raw --workspace c51-course
+syllab check c51-course
+syllab serve --workspace c51-course
 ```
+
+（Linux 没有 `unzip` 就把第 3 行换成 `git clone https://github.com/Hugh-24041820/syllab && cd syllab`。）
+
+### 你会看到什么（对照着看，别慌）
+
+| 步骤 | 预期输出 |
+|---|---|
+| `syllab init c51 --path .` | 「课谱 · init」面板：「课程工作区已建立：…\c51-course」+ 下一步 1–4 条；生成 `c51-course/`（16 个文件，含 `.mcp.json`） |
+| `syllab import examples/quickstart-raw --workspace c51-course` | 4 行「已转换 …」+ 1 行「待处理 05-残缺下载.pdf → PDF 解析失败」+「共 5 个：4 已转换，1 待处理，0 需 OCR（跳过 0 个已处理）」——**05 是故意放的坏文件**，演示「坏文件不中断」 |
+| `syllab check c51-course` | 「共 3 课：4 个错误，0 个提醒。」——**模板 0002 故意留的 4 个错**（R1 公式残留 / R2 笔记面板 / R3 练习 / R5 前向引用），演示「规范会报错」；不是装坏了 |
+| `syllab serve --workspace c51-course` + 浏览器 | <http://127.0.0.1:8765/> 打开 0001 课节页；正文里选中一句 →「记下这句」→ 写问题保存 → 写进 `c51-course/.notes/0001.jsonl`；`Ctrl+C` 停 |
+| `syllab check examples/c51-course` | 「全部通过：没有发现规范问题。」「共 3 课：0 个错误，0 个提醒。」（仓库里已修好的真实样例，对照坏样例看） |
+| `syllab export examples/c51-course` | 导出静态课程站到 `examples/c51-course/site/`（含 `review.html`，0 CDN，断网可看）；双击 `site/index.html` 即可 |
+
+**我们准备好的测试资料**：`examples/quickstart-raw/` 里 5 个自造文件（无版权 / 隐私）——`01-定时器中断-课堂讲义.pdf`（文本层 PDF）、`02-数码管动态扫描-课件.pptx`、`03-串口方式1-旧课件.docx`、`04-课堂速记.md`、`05-残缺下载.pdf`（故意截断的 89 字节坏文件）。
+**换自己的资料**：`syllab import <文件或文件夹> --workspace c51-course`。
+**常见问题**（`uv`/`syllab` 无法识别、8765 被占、划词面板不出现、退出码 1 是什么…）：见 [`docs/quickstart.md` §7](docs/quickstart.md)。
 
 `init` 接受 `--path` 指定父目录；工作区目录名固定为 `<名字>-course`。生成的工作区根带一份 `.mcp.json`（`{"mcpServers":{"syllab":{"command":"syllab","args":["mcp","."]}}}`），给读项目级配置的 MCP 宿主直接用。
 
@@ -214,7 +269,9 @@ src/syllab/                   CLI 与核心模块源码（importers/ 为摄取�
 src/syllab/templates/course/  init 复制到新工作区的课程模板（v2）
 examples/c51-course/          3 课真实 C51 样例
 examples/broken-course/       check 演示用坏样例（4 个错误是故意的）
+examples/quickstart-raw/      快速上手用的 5 份测试资料（讲义/课件/旧课件/速记 + 1 个故意坏文件）
 docs/                         产品文档 + GitHub Pages 演示站
+docs/quickstart.md            零基础快速上手教程（复制粘贴版，含预期输出与常见问题）
 docs/演示脚本.md              45–60 秒 / 90 秒演示分镜
 docs/assets/                  海报、效果图、截图
 tests/                        pytest
