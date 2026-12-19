@@ -116,11 +116,11 @@ h1{
     <div>
       <div class="ds-top mono">
         <span><b>课谱 SYLLAB</b> · DATA SHEET</span>
-        <span>REV 0.2 · 2026-12-06</span>
+        <span>REV 0.3 · 2026-12-19</span>
         <span>青空计划 · 系统赛道</span>
       </div>
 
-      <p class="partno mono">PART NO. SYLLAB-CLI · 8 COMMANDS · 5 RULES</p>
+      <p class="partno mono">PART NO. SYLLAB-CLI · 15 COMMANDS · 5 RULES</p>
       <h1>课谱</h1>
       <div class="en mono">SYLLAB</div>
       <p class="tagline">把 AI 讲的一门课，变成<span>能检查</span>的学习工程。</p>
@@ -129,7 +129,7 @@ h1{
     </div>
 
     <div class="chip-wrap">
-      <svg viewBox="0 0 1064 420" role="img" aria-label="40 脚 DIP 芯片，八个命令对应八个金色引脚">
+      <svg viewBox="0 0 1064 420" role="img" aria-label="40 脚 DIP 芯片，十五个命令对应十五个金色引脚">
         <!-- 走线与过孔 -->
         <g stroke="#C9A227" stroke-width="2" fill="none" opacity=".5">
           <path d="M157 190 H104 V64"/>
@@ -155,20 +155,21 @@ h1{
           <rect x="289" y="96" width="18" height="44"/><rect x="253" y="96" width="18" height="44"/>
           <rect x="217" y="96" width="18" height="44"/><rect x="181" y="96" width="18" height="44"/>
         </g>
-        <!-- 下排引脚 1..20（从左到右），前 8 个为命令引脚（金） -->
+        <!-- 下排引脚 1..20（从左到右），前 15 个为命令引脚（金） -->
         <g fill="#E3C05C">
           <rect x="181" y="260" width="18" height="44"/><rect x="217" y="260" width="18" height="44"/>
           <rect x="253" y="260" width="18" height="44"/><rect x="289" y="260" width="18" height="44"/>
           <rect x="325" y="260" width="18" height="44"/><rect x="361" y="260" width="18" height="44"/>
           <rect x="397" y="260" width="18" height="44"/><rect x="433" y="260" width="18" height="44"/>
-        </g>
-        <g fill="#9FB5A6">
           <rect x="469" y="260" width="18" height="44"/><rect x="505" y="260" width="18" height="44"/>
           <rect x="541" y="260" width="18" height="44"/><rect x="577" y="260" width="18" height="44"/>
           <rect x="613" y="260" width="18" height="44"/><rect x="649" y="260" width="18" height="44"/>
-          <rect x="685" y="260" width="18" height="44"/><rect x="721" y="260" width="18" height="44"/>
-          <rect x="757" y="260" width="18" height="44"/><rect x="793" y="260" width="18" height="44"/>
-          <rect x="829" y="260" width="18" height="44"/><rect x="865" y="260" width="18" height="44"/>
+          <rect x="685" y="260" width="18" height="44"/>
+        </g>
+        <g fill="#9FB5A6">
+          <rect x="721" y="260" width="18" height="44"/><rect x="757" y="260" width="18" height="44"/>
+          <rect x="793" y="260" width="18" height="44"/><rect x="829" y="260" width="18" height="44"/>
+          <rect x="865" y="260" width="18" height="44"/>
         </g>
 
         <!-- 封装本体 -->
@@ -176,7 +177,7 @@ h1{
         <path d="M157 176 A24 24 0 0 1 157 224" fill="#0B3024" stroke="#C9A227" stroke-width="3"/>
         <circle cx="181" cy="166" r="7" fill="none" stroke="#C9A227" stroke-width="2"/>
         <text x="532" y="196" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="34" fill="#E3C05C" letter-spacing="8">SYLLAB</text>
-        <text x="532" y="228" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="17" fill="#9FB5A6" letter-spacing="5">DIP-40 · 8 COMMANDS · 5 RULES</text>
+        <text x="532" y="228" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="17" fill="#9FB5A6" letter-spacing="5">DIP-40 · 15 COMMANDS · 5 RULES</text>
 
         <!-- 引脚编号（白） -->
         <g font-family="Cascadia Mono,Consolas,monospace" font-size="13" fill="#F4F7F1" text-anchor="middle">
@@ -196,8 +197,8 @@ h1{
           <text x="226" y="88">39</text><text x="190" y="88">40</text>
         </g>
 
-        <!-- 八个命令丝印（竖排） -->
-        <g font-family="Cascadia Mono,Consolas,monospace" font-size="15" fill="#E3C05C" text-anchor="middle">
+        <!-- 十五个命令丝印（竖排） -->
+        <g font-family="Cascadia Mono,Consolas,monospace" font-size="13.5" fill="#E3C05C" text-anchor="middle">
           <text x="190" y="344" transform="rotate(90 190 344)">init</text>
           <text x="226" y="344" transform="rotate(90 226 344)">plan</text>
           <text x="262" y="344" transform="rotate(90 262 344)">lesson</text>
@@ -206,10 +207,17 @@ h1{
           <text x="370" y="344" transform="rotate(90 370 344)">review</text>
           <text x="406" y="344" transform="rotate(90 406 344)">status</text>
           <text x="442" y="344" transform="rotate(90 442 344)">export</text>
+          <text x="478" y="344" transform="rotate(90 478 344)">import</text>
+          <text x="514" y="344" transform="rotate(90 514 344)">serve</text>
+          <text x="550" y="344" transform="rotate(90 550 344)">setup</text>
+          <text x="586" y="344" transform="rotate(90 586 344)">doctor</text>
+          <text x="622" y="344" transform="rotate(90 622 344)">handoff</text>
+          <text x="658" y="344" transform="rotate(90 658 344)">chat</text>
+          <text x="694" y="344" transform="rotate(90 694 344)">mcp</text>
         </g>
       </svg>
       <div class="chip-cap mono">
-        <span>PIN 1–8 = <b>八个命令</b>，其余引脚留给规则包与课程扩展</span>
+        <span>PIN 1–15 = <b>十五个命令</b>，其余引脚留给规则包与课程扩展</span>
         <span>丝印层 · <b>SILKSCREEN TOP</b></span>
       </div>
     </div>
@@ -246,10 +254,10 @@ h1{
     </div>
 
     <div class="specs">
-      <div><dt class="mono">COMMANDS</dt><dd class="mono">8 <small>个</small></dd><p>init / plan / lesson / check / notes / review / status / export</p></div>
+      <div><dt class="mono">COMMANDS</dt><dd class="mono">15 <small>个</small></dd><p style="font-size:12px">init / plan / lesson / check / notes / review / status / export / import / serve / setup / doctor / handoff / chat / mcp</p></div>
       <div><dt class="mono">RULES</dt><dd class="mono">5 <small>+ 1</small></dd><p>五条报错规则加一条前置提醒，全部确定性</p></div>
       <div><dt class="mono">EXIT CODE</dt><dd class="mono">1 → 0</dd><p>坏课报错退出，修好全绿通过</p></div>
-      <div><dt class="mono">EXTERNAL DEPS</dt><dd class="mono">0 <small>个</small></dd><p>不接模型 API，课节页不引 CDN 与字体</p></div>
+      <div><dt class="mono">EXTERNAL DEPS</dt><dd class="mono">0 <small>个</small></dd><p>默认不接模型 API；课节页不引 CDN 与字体</p></div>
     </div>
 
     <div class="bottom">

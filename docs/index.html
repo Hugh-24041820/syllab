@@ -139,7 +139,7 @@ td.lv.err{color:var(--warn)}
 td.lv.warn{color:var(--mark)}
 
 /* ---------- 路线 ---------- */
-.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line-strong);border:1px solid var(--line-strong)}
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line-strong);border:1px solid var(--line-strong)}
 .step{background:var(--paper);padding:12px 14px 14px;min-width:0}
 .step .pin{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-2)}
 .step .pin i{display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;border:1px solid var(--line-strong);font-style:normal;color:var(--mark)}
@@ -180,7 +180,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
   .stat{border-left:0;padding-left:0;border-top:1px solid var(--line)}
   .stat:first-child{border-top:0}
   .regs,.shots,.now{grid-template-columns:1fr}
-  .route{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .route{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:640px){
   :root{--w:calc(100% - 28px)}
@@ -415,6 +415,11 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       <div class="step"><span class="pin"><i>8</i>PIN 08</span><code>syllab review</code><p>把学习记录与笔记汇总成复习清单：学会了 / 卡点 / 下一步 / 笔记。</p></div>
       <div class="step"><span class="pin"><i>9</i>PIN 09</span><code>syllab status</code><p>一屏学习台：进度条、下一课、最近记录。</p></div>
       <div class="step"><span class="pin"><i>10</i>PIN 10</span><code>syllab export</code><p>导出可分享的静态课程站（含复习页），普通文件，随便带走。</p></div>
+      <div class="step"><span class="pin"><i>11</i>PIN 11</span><code>syllab doctor</code><p>体检工作区与 8 项可选工具，缺什么给可复制的修复命令。</p></div>
+      <div class="step"><span class="pin"><i>12</i>PIN 12</span><code>syllab setup</code><p>按工具组安装可选依赖（core / ocr / legacy-doc），默认先确认。</p></div>
+      <div class="step"><span class="pin"><i>13</i>PIN 13</span><code>syllab handoff</code><p>生成 7 节交接包 handoff.md，新开会话只读它即可续教。</p></div>
+      <div class="step"><span class="pin"><i>14</i>PIN 14</span><code>syllab chat</code><p>可选直连 REPL（须自配 API key），切模型有防呆告警与解除。</p></div>
+      <div class="step"><span class="pin"><i>15</i>PIN 15</span><code>syllab mcp</code><p>启动 stdio MCP 服务，暴露 4 个只读工具与最多 4 个资源。</p></div>
     </div>
   </section>
 
@@ -460,7 +465,7 @@ footer .mono{font-size:11px;letter-spacing:.06em}
       <div class="box">
         <h3>已验证<span class="tag">VERIFIED</span></h3>
         <ul>
-          <li><b>15 个命令</b>在模板工作区全部跑通，含 <code>serve</code> 本地笔记服务、<code>export</code> 静态站、<code>import</code> 资料摄取、<code>doctor</code> / <code>setup</code> 环境预检、<code>handoff</code> 交接包、可选直连模式 <code>chat</code>（<code>/model</code> 切模型有防呆告警与解除）与 stdio MCP 服务 <code>mcp</code>（4 个只读 tools + 4 个只读 resources）。</li>
+          <li><b>15 个命令</b>在模板工作区全部跑通，含 <code>serve</code> 本地笔记服务、<code>export</code> 静态站、<code>import</code> 资料摄取、<code>doctor</code> / <code>setup</code> 环境预检、<code>handoff</code> 交接包、可选直连模式 <code>chat</code>（<code>/model</code> 切模型有防呆告警与解除）与 stdio MCP 服务 <code>mcp</code>（4 个只读 tools + 4 个只读 resources）；共 <b>319 例测试</b>（覆盖率 <b>87%</b>）。</li>
           <li><b>check</b>：坏课 4 个错误、退出码 1；修好全绿、退出码 0。</li>
           <li><b>课节模板 v2</b>：结构、公式盒、自测、打印 A4、390px 不横向滚动。</li>
         </ul>
@@ -469,14 +474,14 @@ footer .mono{font-size:11px;letter-spacing:.06em}
         <h3>还没做<span class="tag">NOT YET</span></h3>
         <ul>
           <li><b>直连模式默认不启用</b>：不配 <code>SYLLAB_API_*</code> 时 <code>chat</code> 只给中文提示；对话只在内存，不落盘。</li>
-          <li><b>笔记编辑 / 删除</b>与云同步不在 P1；<code>handoff</code> 交接包（P2-2）、<code>chat</code> 直连模式（P2-3）与 <code>mcp</code> stdio 服务（P3）已可用。</li>
+          <li><b>笔记编辑 / 删除与云同步</b>：当前支持新增与离线导入合并，不支持原地编辑、删除或云同步。</li>
           <li><b>规则包</b>目前只有通用五条，还没按课程扩展。</li>
         </ul>
       </div>
       <div class="box">
         <h3>下一步<span class="tag">NEXT</span></h3>
         <ul>
-          <li><b>资料摄取扩展</b>：P0 的 <code>syllab import</code> 已支持 PDF（含扫描 OCR）/PPTX/DOCX/旧 .doc/MD/HTML/TXT；Excel/CSV、图片 OCR 与音频转写后续再排。</li>
+          <li><b>资料摄取扩展</b>：<code>syllab import</code> 已支持 PDF（含扫描 OCR）/PPTX/DOCX/旧 .doc/MD/HTML/TXT；Excel/CSV、图片 OCR 与音频转写后续再排。</li>
           <li><b>规则包 v2</b>：按课程扩展 <code>check</code>，不只五条通用规则。</li>
           <li><b>teach-like 模式</b>（v3）：目标摸底 → 资源筛选 → 排课，无教材也能降级；另补信号与系统、数据结构样例。</li>
         </ul>
