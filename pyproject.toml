@@ -42,7 +42,12 @@ syllab = "syllab.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-syllab = ["templates/**/*"]
+syllab = [
+  "templates/**/*",
+  "templates/course/.mcp.json",
+  "templates/course/resources/md/.gitkeep",
+  "templates/course/resources/raw/.gitkeep",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
